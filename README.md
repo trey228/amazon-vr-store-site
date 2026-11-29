@@ -29,3 +29,12 @@ To change a department's starting Amazon page, edit its `url` in `store.json`. T
 - Volume: the bar in the bottom right (mute, −, +) is per viewer and remembered on their headset. If a headset won't start sound on its own, the mute button reads "Tap for sound".
 
 To change the show, edit `stream` and push. The world picks it up the next time someone joins.
+
+### Keeping it on the current show
+
+`.github/workflows/update-live.yml` runs every 10 minutes. It reads the Amazon Live channel in `live.json`'s `source` and updates `live.json` (`.github/scripts/update-live.mjs`):
+
+- When the channel is live, it sets `stream` to that show's link.
+- Otherwise it clears `stream`, and the screen shows "Next show: <day> at <time> Central" (or "Back soon").
+
+It only uses the channel's own shows, never other channels' shows on the same page. When something changes, it commits and redeploys the site. To follow a different channel, change `source` to its `https://www.amazon.com/live/channel/<id>` link. To run it straight away: Actions → Update Amazon Live screen → Run workflow.
