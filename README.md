@@ -19,3 +19,12 @@ The site is live at **https://trey228.github.io/amazon-vr-store-site/** and is p
 | `config.js` | `WEBHOOK_URL`, the GoHighLevel Inbound Webhook. |
 
 To change a department's starting Amazon page, edit its `url` in `store.json`. To change the screen picture, replace `images/click-to-shop.jpg` (16:9 works best) and bump `version`. Push, and the world picks it up the next time someone joins.
+
+## Amazon Live screen
+
+`live.html` plays the Amazon Live stream full-screen on the big screen by the entrance (a BS Browser in the world). It reads `live.json`:
+
+- `stream`: the show's HLS link (`…live-video.net/….m3u8`). To find it, open the broadcast page's source and search for `livePlaybackUrl`.
+- `title` and `offlineMessage`: shown while the stream is loading or off the air. The page retries every 20 seconds.
+
+To change the show, edit `stream` and push. The world picks it up the next time someone joins.

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Amazon Live</title>
+  <!-- Shown on the big screen by the entrance (a BS Browser, 1280 x 720). Plays the HLS stream in
+       live.json full-screen as soon as it loads, retries while the show is offline, and asks for a
+       tap if the browser won't start sound on its own. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(ellipse at center, #10223d 0%, #0a1628 70%); color: #f2f6ff; text-align: center; }
+    .card h1 { margin: 0 0 14px; font-size: 64px; letter-spacing: 1px; }
+    .card p { margin: 0; font-size: 30px; color: #9fb3cf; }
+    .card .smile { width: 260px; height: 60px; border-bottom: 12px solid #ff9900; border-radius: 0 0 50% 50%; margin: 6px 0 26px; }
+    .hidden { display: none !important; }
+    #sound { position: fixed; right: 28px; bottom: 28px; padding: 16px 26px; border-radius: 14px; border: 0;
+             background: #ff9900; color: #111; font: bold 30px "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer;
+             box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+    #badge { position: fixed; left: 24px; top: 20px; padding: 6px 14px; border-radius: 8px; background: #e0262b;
+             color: #fff; font: bold 24px "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 2px; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
+</head>
+<body>
+  <video id="video" playsinline autoplay></video>
+  <div id="badge" class="hidden">LIVE</div>
+  <div id="offline" class="card">
+    <h1 id="title">Amazon Live</h1>
+    <div class="smile"></div>
+    <p id="status">Loading the show…</p>
+  </div>
+  <button id="sound" class="hidden">🔊 Tap for sound</button>
+  <script>
+    const RETRY_SECONDS = 20;
+    const video = document.getElementById('video');
+    const offline = document.getElementById('offline');
+    const statusEl = document.getElementById('status');
+    const soundBtn = document.getElementById('sound');
+    const badge = document.getElementById('badge');
+    let hls = null, retryTimer = null;
+
+    function showOffline(msg) {
+      offline.classList.remove('hidden');
+      badge.classList.add('hidden');
+      statusEl.textContent = msg;
+    }
+
+    function retryLater() {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(start, RETRY_SECONDS * 1000);
+    }
+
+    // Start with sound; if the browser refuses, start muted and offer a button for sound.
+    async function play() {
+      video.muted = false;
+      try { await video.play(); soundBtn.classList.add('hidden'); }
+      catch (e) {
+        video.muted = true;
+        try { await video.play(); soundBtn.classList.remove('hidden'); } catch (e2) { console.log('[live] play failed', e2); }
+      }
+    }
+
+    soundBtn.addEventListener('click', () => { video.muted = false; video.play(); soundBtn.classList.add('hidden'); });
+    document.addEventListener('click', () => { if (video.muted) { video.muted = false; video.play(); soundBtn.classList.add('hidden'); } });
+    video.addEventListener('playing', () => { offline.classList.add('hidden'); badge.classList.remove('hidden'); });
+
+    async function start() {
+      let cfg;
+      try { cfg = await (await fetch('live.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
+      catch (e) { showOffline('Back soon'); retryLater(); return; }
+      if (cfg.title) document.getElementById('title').textContent = cfg.title;
+      if (!cfg.stream) { showOffline(cfg.offlineMessage || 'Back soon'); retryLater(); return; }
+      statusEl.textContent = 'Loading the show…';
+      if (hls) { hls.destroy(); hls = null; }
+      if (window.Hls && Hls.isSupported()) {
+        hls = new Hls({ liveSyncDurationCount: 3 });
+        hls.on(Hls.Events.MANIFEST_PARSED, play);
+        hls.on(Hls.Events.ERROR, (ev, data) => {
+          if (!data.fatal) return;
+          console.log('[live] stream error', data.type, data.details);
+          hls.destroy(); hls = null;
+          showOffline(cfg.offlineMessage || 'The show is off the air right now. Back soon!');
+          retryLater();
+        });
+        hls.loadSource(cfg.stream);
+        hls.attachMedia(video);
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = cfg.stream; play();
+      } else {
+        showOffline('This browser can’t play the show.');
+      }
+    }
+
+    video.addEventListener('ended', () => { showOffline('The show has ended. Back soon!'); retryLater(); });
+    start();
+  </script>
+</body>
+</html>
