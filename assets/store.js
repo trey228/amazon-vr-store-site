@@ -21,10 +21,9 @@ export function onSpaceMessage(handler) {
   });
 }
 
-export async function loadProducts() {
-  const res = await fetch("products.json?t=" + Date.now(), { cache: "no-store" });
-  const data = await res.json();
-  return data.products;
+export async function loadStore() {
+  const res = await fetch("store.json?t=" + Date.now(), { cache: "no-store" });
+  return res.json();
 }
 
 export function param(name, fallback = "") {

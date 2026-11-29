@@ -3,64 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=1280">
-  <title>Catalog</title>
+  <title>Shop Amazon</title>
   <link rel="stylesheet" href="assets/store.css">
   <style>
-    main { height: calc(100% - 84px); overflow-y: auto; padding: 22px 28px 90px; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-    .card {
-      background: var(--panel);
-      border: 2px solid var(--line);
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #000; display: block; }
-    .info { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-    .name { font-size: 24px; font-weight: 700; line-height: 1.2; min-height: 58px; }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; }
-    .price { color: var(--orange); font-size: 28px; font-weight: 700; }
-    .empty { color: var(--muted); font-size: 28px; padding: 40px 0; }
-    main::-webkit-scrollbar { width: 18px; }
-    main::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 9px; }
+    main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+           height: calc(100% - 84px); text-align: center; padding: 0 60px; }
+    .steps { font-size: 28px; line-height: 1.6; color: var(--text); margin: 0; padding: 0; list-style: none; }
+    .steps b { color: var(--orange); }
+    .go { font-size: 40px; padding: 22px 46px; }
+    .note { color: var(--muted); font-size: 18px; }
   </style>
 </head>
 <body>
   <header>
-    <h1 id="title">CATALOG</h1>
-    <span class="sub">Tap ADD TO CART, then check out at the round counter</span>
+    <h1 id="title">SHOP AMAZON</h1>
+    <span class="sub">Browse Amazon right here on this screen</span>
   </header>
-  <main><div class="grid" id="grid"></div></main>
+  <main>
+    <ol class="steps">
+      <li>1. Press <b>START SHOPPING</b>, or tap any screen in this department.</li>
+      <li>2. Open a product you like.</li>
+      <li>3. Press <b>ADD TO CART</b> under this screen or under any screen nearby.</li>
+      <li>4. Check out at the round counter: we email you the links.</li>
+    </ol>
+    <button class="btn go" id="go" disabled>START SHOPPING</button>
+    <div class="note">Fan-made store, not affiliated with Amazon. Nothing is bought or charged in this world.</div>
+  </main>
   <script type="module">
-    import { toSpace, loadProducts, param, toast, escapeHtml } from "./assets/store.js";
-
-    const DEPTS = { electronics: "ELECTRONICS", apparel: "APPAREL", home: "HOME & KITCHEN" };
-    const dept = param("dept", "electronics");
-    document.getElementById("title").textContent = (DEPTS[dept] || dept.toUpperCase()) + " CATALOG";
-
-    const products = (await loadProducts()).filter((p) => p.dept === dept);
-    const grid = document.getElementById("grid");
-    if (!products.length) grid.outerHTML = '<p class="empty">Products are coming soon.</p>';
-    for (const p of products) {
-      const card = document.createElement("div");
-      card.className = "card";
-      card.innerHTML = `
-        <img src="${escapeHtml(p.image)}" alt="">
-        <div class="info">
-          <div class="name">${escapeHtml(p.name)}</div>
-          <div class="row">
-            <span class="price">${escapeHtml(p.price || "")}</span>
-            <button class="btn">ADD TO CART</button>
-          </div>
-        </div>`;
-      card.querySelector("button").addEventListener("click", () => {
-        toSpace({ from: "catalog", dept, event: "add", id: p.id });
-        toast("Added to your cart");
-      });
-      grid.appendChild(card);
+    import { loadStore, param } from "./assets/store.js";
+    const store = await loadStore();
+    const dept = store.departments[param("dept", "electronics")];
+    if (dept) {
+      document.getElementById("title").textContent = "SHOP " + dept.name.toUpperCase();
+      const go = document.getElementById("go");
+      go.disabled = false;
+      go.addEventListener("click", () => { location.href = dept.url; });
     }
-    toSpace({ from: "catalog", dept, event: "ready" });
   </script>
 </body>
 </html>

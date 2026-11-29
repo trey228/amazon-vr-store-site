@@ -52,12 +52,11 @@
     </form>
   </div>
   <script type="module">
-    import { toSpace, onSpaceMessage, loadProducts, param, escapeHtml } from "./assets/store.js";
+    import { toSpace, onSpaceMessage, param, escapeHtml } from "./assets/store.js";
     import { WEBHOOK_URL, STORE_NAME } from "./config.js";
 
     const station = param("station", "1");
-    const products = Object.fromEntries((await loadProducts()).map((p) => [p.id, p]));
-    let cart = [];            // [{ id, qty }] -- the world keeps the real cart and sends it here
+    let cart = [];            // [{ id, name, price, url, image, qty }] -- the world keeps the real cart and sends it here
     let lastSent = 0;
     const $ = (id) => document.getElementById(id);
 
@@ -65,15 +64,14 @@
       const n = cart.reduce((a, c) => a + c.qty, 0);
       $("count").textContent = n === 1 ? "1 item" : `${n} items`;
       if (!cart.length) {
-        $("list").innerHTML = '<p class="empty">Your cart is empty.<br>Press ADD TO CART under any screen, or in a department catalog.</p>';
+        $("list").innerHTML = '<p class="empty">Your cart is empty.<br>Tap a screen to shop Amazon on the department kiosk, open a product, then press ADD TO CART.</p>';
         return;
       }
       $("list").innerHTML = cart.map((c) => {
-        const p = products[c.id] || { name: c.id, price: "", image: "" };
         return `<div class="item">
-          <img src="${escapeHtml(p.image)}" alt="">
-          <div class="nm">${escapeHtml(p.name)}<div class="qty">Qty ${c.qty}</div></div>
-          <div class="pr">${escapeHtml(p.price || "")}</div>
+          <img src="${escapeHtml(c.image || "")}" alt="">
+          <div class="nm">${escapeHtml(c.name || c.id)}<div class="qty">Qty ${c.qty}</div></div>
+          <div class="pr">${escapeHtml(c.price || "")}</div>
           <button class="x" data-id="${escapeHtml(c.id)}" title="Remove">&times;</button>
         </div>`;
       }).join("");
@@ -97,10 +95,7 @@
       if (Date.now() - lastSent < 30000) return status("Already sent. Check your email.", "ok");
       if (!WEBHOOK_URL) return status("Sending isn't connected yet.", "err");
 
-      const items = cart.map((c) => {
-        const p = products[c.id] || {};
-        return { id: c.id, name: p.name || c.id, price: p.price || "", qty: c.qty, url: p.url || "" };
-      });
+      const items = cart.map((c) => ({ id: c.id, name: c.name || c.id, price: c.price || "", qty: c.qty, url: c.url || "" }));
       const [first_name, ...rest] = name.split(/\s+/);
       const payload = {
         name, first_name, last_name: rest.join(" "), email, consent: true, source: STORE_NAME, station,

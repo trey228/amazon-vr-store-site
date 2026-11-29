@@ -1,22 +1,21 @@
 # Amazon VR Store: web pages
 
-Pages and pictures for the fan-made Amazon-style store world in AltspaceVR. They're shown in-world through BS Browsers and screen panels. This is a fan project, not affiliated with Amazon.
+Pages and settings for the fan-made Amazon-style store world in AltspaceVR. They're shown in-world through BS Browsers and screen panels. This is a fan project, not affiliated with Amazon.
 
-The site is live at **https://trey228.github.io/amazon-vr-store-site/** and is published by `.github/workflows/pages.yml` on every push to `main`. The pictures are stored with Git LFS, and the workflow checks out the real files before publishing.
+The site is live at **https://trey228.github.io/amazon-vr-store-site/** and is published by `.github/workflows/pages.yml` on every push to `main`. Pictures are stored with Git LFS, and the workflow checks out the real files before publishing.
+
+## How shopping works
+
+1. Every product screen shows `images/click-to-shop.jpg`.
+2. **Tapping a screen** opens that department's Amazon page on the department's **kiosk** (the big screen under the "… CATALOG" sign). Shoppers browse and search Amazon there.
+3. **ADD TO CART**, either on the kiosk or under any screen in that department, reads the product open on the kiosk: its ASIN, title, price and picture. It adds it to that player's own cart. If no product is open, the page shows "Open a product first".
+4. At a checkout station, `cart.html` lists the cart. NAME + EMAIL + consent + **SEND MY LINKS** posts the order to the GoHighLevel webhook in `config.js`, which emails the Amazon links (`https://www.amazon.com/dp/<ASIN>`).
 
 | File | What it is |
 | --- | --- |
-| `products.json` | One entry per wall screen. `id` and `screen` are the screen's name in Unity (`Screen1`–`Screen20`, `Apparel_Screen_01`–`08`); `dept` is `electronics`, `apparel` or `home`. It also holds `name`, `price`, `image` and `url` (the Amazon link that gets emailed). |
-| `images/` | One picture per screen, 1280 × 720 (16:9). |
-| `catalog.html?dept=…` | The department catalog shown on each catalog kiosk. |
-| `cart.html?station=1…5` | The cart and checkout form on each of the 5 checkout stations. |
-| `config.js` | `WEBHOOK_URL`: the GoHighLevel Inbound Webhook that emails the links. Sending is off while it's empty. |
+| `store.json` | The screen picture; each department's Amazon link, kiosk browser and kiosk button; and which department each screen (by its Unity name) belongs to. |
+| `catalog.html?dept=…` | The kiosk's start page, with a START SHOPPING button. |
+| `cart.html?station=1…5` | The cart and checkout form on each checkout station. |
+| `config.js` | `WEBHOOK_URL`, the GoHighLevel Inbound Webhook. |
 
-## Changing a product
-
-1. Replace `images/<screen>.png` (keep the name), or point `image` at a new file.
-2. Edit that screen's entry in `products.json`: `name`, `price` and `url`.
-3. Bump `version` in `products.json`, so headsets don't keep showing the old picture.
-4. Commit and push. The world picks it up the next time someone joins; there's nothing to re-upload in Unity.
-
-Only use pictures and links you have the rights to. Amazon Associates provides official product images and links.
+To change a department's starting Amazon page, edit its `url` in `store.json`. To change the screen picture, replace `images/click-to-shop.jpg` (16:9 works best) and bump `version`. Push, and the world picks it up the next time someone joins.
