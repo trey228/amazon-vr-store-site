@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1300">
+  <title>Your cart</title>
+  <link rel="stylesheet" href="assets/store.css">
+  <style>
+    .wrap { display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; padding: 18px 28px; height: calc(100% - 84px); }
+    .list { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 10px 16px; overflow-y: auto; }
+    .item { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .item img { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #000; }
+    .item .nm { flex: 1; font-size: 22px; font-weight: 600; line-height: 1.2; }
+    .item .qty { color: var(--muted); font-size: 20px; }
+    .item .pr { color: var(--orange); font-size: 22px; font-weight: 700; min-width: 90px; text-align: right; }
+    .item .x { background: transparent; color: var(--muted); font-size: 30px; padding: 0 8px; }
+    .empty { color: var(--muted); font-size: 26px; padding: 30px 6px; line-height: 1.4; }
+    form { display: flex; flex-direction: column; gap: 12px; }
+    label { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+    input[type=text], input[type=email] {
+      font: inherit; font-size: 26px; padding: 12px 14px; border-radius: 10px;
+      border: 3px solid var(--blue); background: #06101f; color: #fff;
+    }
+    .consent { display: flex; gap: 12px; align-items: flex-start; font-size: 18px; color: var(--muted); line-height: 1.35; }
+    .consent input { width: 30px; height: 30px; flex: none; margin-top: 2px; }
+    .hp { position: absolute; left: -9999px; }
+    .send { font-size: 30px; padding: 16px; margin-top: 6px; }
+    .status { font-size: 22px; min-height: 30px; }
+    .status.ok { color: #39e27a; }
+    .status.err { color: var(--orange); }
+    .note { font-size: 16px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>YOUR CART</h1>
+    <span class="sub" id="count">0 items</span>
+  </header>
+  <div class="wrap">
+    <div class="list" id="list"></div>
+    <form id="form" autocomplete="off">
+      <label for="name">NAME</label>
+      <input type="text" id="name" maxlength="60" placeholder="Tap to enter">
+      <label for="email">EMAIL</label>
+      <input type="email" id="email" maxlength="120" placeholder="Tap to enter">
+      <input type="text" class="hp" id="website" tabindex="-1" aria-hidden="true">
+      <label class="consent"><input type="checkbox" id="consent">
+        <span>Email me my product links. I finish checkout on Amazon myself; nothing is charged here.</span></label>
+      <button type="submit" class="btn send" id="send">SEND MY LINKS</button>
+      <div class="status" id="status"></div>
+      <div class="note">Fan-made store. Not affiliated with Amazon.</div>
+    </form>
+  </div>
+  <script type="module">
+    import { toSpace, onSpaceMessage, loadProducts, param, escapeHtml } from "./assets/store.js";
+    import { WEBHOOK_URL, STORE_NAME } from "./config.js";
+
+    const station = param("station", "1");
+    const products = Object.fromEntries((await loadProducts()).map((p) => [p.id, p]));
+    let cart = [];            // [{ id, qty }] -- the world keeps the real cart and sends it here
+    let lastSent = 0;
+    const $ = (id) => document.getElementById(id);
+
+    function render() {
+      const n = cart.reduce((a, c) => a + c.qty, 0);
+      $("count").textContent = n === 1 ? "1 item" : `${n} items`;
+      if (!cart.length) {
+        $("list").innerHTML = '<p class="empty">Your cart is empty.<br>Press ADD TO CART under any screen, or in a department catalog.</p>';
+        return;
+      }
+      $("list").innerHTML = cart.map((c) => {
+        const p = products[c.id] || { name: c.id, price: "", image: "" };
+        return `<div class="item">
+          <img src="${escapeHtml(p.image)}" alt="">
+          <div class="nm">${escapeHtml(p.name)}<div class="qty">Qty ${c.qty}</div></div>
+          <div class="pr">${escapeHtml(p.price || "")}</div>
+          <button class="x" data-id="${escapeHtml(c.id)}" title="Remove">&times;</button>
+        </div>`;
+      }).join("");
+      for (const b of $("list").querySelectorAll(".x"))
+        b.addEventListener("click", () => toSpace({ from: "cart", station, event: "remove", id: b.dataset.id }));
+    }
+
+    function status(text, cls = "") {
+      $("status").textContent = text;
+      $("status").className = "status " + cls;
+    }
+
+    async function sendLinks() {
+      const name = $("name").value.trim();
+      const email = $("email").value.trim();
+      if ($("website").value) return;                                   // spam trap: only bots fill it
+      if (!cart.length) return status("Add something to your cart first.", "err");
+      if (!name) return status("Please enter your name.", "err");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return status("Please enter a valid email.", "err");
+      if (!$("consent").checked) return status("Please tick the box so we can email you.", "err");
+      if (Date.now() - lastSent < 30000) return status("Already sent. Check your email.", "ok");
+      if (!WEBHOOK_URL) return status("Sending isn't connected yet.", "err");
+
+      const items = cart.map((c) => {
+        const p = products[c.id] || {};
+        return { id: c.id, name: p.name || c.id, price: p.price || "", qty: c.qty, url: p.url || "" };
+      });
+      const payload = {
+        name, email, consent: true, source: STORE_NAME, station,
+        items,
+        items_text: items.map((i) => `${i.name}${i.qty > 1 ? " x" + i.qty : ""}${i.price ? " - " + i.price : ""}${i.url ? "\n" + i.url : ""}`).join("\n\n"),
+      };
+      $("send").disabled = true;
+      status("Sending…");
+      try {
+        try {
+          const r = await fetch(WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+        } catch (corsOrNetwork) {
+          // some webhook hosts don't answer the browser's CORS check; send it anyway without reading the reply
+          await fetch(WEBHOOK_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(payload) });
+        }
+        lastSent = Date.now();
+        status("Sent! Check your email for your links.", "ok");
+        toSpace({ from: "cart", station, event: "sent" });
+      } catch (err) {
+        status("Couldn't send. Please try again.", "err");
+      } finally {
+        $("send").disabled = false;
+      }
+    }
+    window.sendLinks = sendLinks;            // the physical SEND MY LINKS button in the world calls this
+
+    $("form").addEventListener("submit", (e) => { e.preventDefault(); sendLinks(); });
+    onSpaceMessage((m) => { if (Array.isArray(m.cart)) { cart = m.cart; render(); } });
+    render();
+    toSpace({ from: "cart", station, event: "ready" });
+  </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+/* Shared look for the in-world pages (shown in Altspace BS Browsers). Big type: these are read in VR. */
+:root {
+  --bg: #0a1628;
+  --panel: #10223d;
+  --line: #1d3a63;
+  --blue: #00a8ff;
+  --orange: #ff9900;
+  --text: #f2f6ff;
+  --muted: #9fb3cf;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  overflow: hidden;
+}
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 18px 28px 12px;
+  border-bottom: 4px solid var(--blue);
+}
+header h1 { margin: 0; font-size: 40px; letter-spacing: 1px; }
+header .sub { color: var(--orange); font-size: 22px; font-weight: 600; }
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+}
+.btn {
+  background: #111;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 12px 18px;
+  box-shadow: 0 0 0 3px var(--orange), 0 0 0 6px var(--blue);
+}
+.btn:active { transform: translateY(2px); }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--orange);
+  color: #111;
+  font-size: 26px;
+  font-weight: 700;
+  padding: 12px 26px;
+  border-radius: 12px;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
