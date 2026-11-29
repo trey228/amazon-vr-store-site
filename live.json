@@ -1,6 +1,6 @@
 {
-  "title": "Amazon Live",
-  "stream": "https://4b64d6fa612f.us-east-1.playback.live-video.net/api/video/v1/us-east-1.408268288382.channel.zsOKx9fB80j0.m3u8",
-  "offlineMessage": "The show is off the air right now. Back soon!",
-  "source": "https://www.amazon.com/live/broadcast/cb9a7ff0-58c7-4e6a-92da-235805ecf241"
+  "title": "Amazon Live Deals",
+  "stream": "https://4b64d6fa612f.us-east-1.playback.live-video.net/api/video/v1/us-east-1.408268288382.channel.IeoYItHgC4B0.m3u8",
+  "offlineMessage": "Next show: Monday, Dec 1 at 8 AM Central. Back soon!",
+  "source": "https://www.amazon.com/live/channel/958d17b0-5e50-4d81-a444-1d99885e851a"
 }
