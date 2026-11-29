@@ -165,7 +165,7 @@
       yt = new YT.Player(holder, {
         width: '100%', height: '100%',
         playerVars: { listType: 'playlist', list, autoplay: 1, loop: 1, controls: 0, rel: 0, playsinline: 1,
-                      modestbranding: 1, iv_load_policy: 3, disablekb: 1 },
+                      modestbranding: 1, iv_load_policy: 3, disablekb: 1, cc_load_policy: 0 },
         events: {
           onReady: () => {
             ytReady = true;
@@ -178,6 +178,8 @@
               }
             }, 4000);
           },
+          // no captions over the picture (YouTube can switch them on by itself)
+          onStateChange: (e) => { if (e.data === YT.PlayerState.PLAYING) { try { yt.unloadModule('captions'); yt.unloadModule('cc'); } catch (err) {} } },
           onError: (e) => { console.log('[live] YouTube error', e.data); if (mode === 'youtube') setTimeout(() => yt.nextVideo(), 1500); },
         },
       });
