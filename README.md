@@ -7,8 +7,8 @@ The site is live at **https://trey228.github.io/amazon-vr-store-site/** and is p
 ## How shopping works
 
 1. Every product screen shows `images/click-to-shop.jpg`.
-2. **Tapping a screen** opens that department's Amazon page on the department's **kiosk** (the big screen under the "… CATALOG" sign). Shoppers browse and search Amazon there.
-3. **ADD TO CART**, either on the kiosk or under any screen in that department, reads the product open on the kiosk: its ASIN, title, price and picture. It adds it to that player's own cart. If no product is open, the page shows "Open a product first".
+2. **Tapping a screen or a catalog kiosk** opens that department’s Amazon page right there. Each player has one catalog browser that moves to whatever they tap, so only one catalog is open at a time. The place it left shows the picture again.
+3. **ADD TO CART**, under a screen or on a kiosk, reads the product open there: its ASIN, title, price and picture. It adds it to that player's own cart. If no product is open, the page shows "Open a product first".
 4. At a checkout station, `cart.html` lists the cart. NAME + EMAIL + consent + **SEND MY LINKS** posts the order to the GoHighLevel webhook in `config.js`, which emails the Amazon links (`https://www.amazon.com/dp/<ASIN>`).
 
 | File | What it is |

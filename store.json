@@ -1,55 +1,58 @@
 {
-    "version":  2,
-    "note":  "Every product screen shows \u0027picture\u0027. Clicking a screen opens its department\u0027s Amazon page on that department\u0027s kiosk browser; ADD TO CART adds the product open there.",
-    "picture":  "images/click-to-shop.jpg",
-    "departments":  {
-                        "electronics":  {
-                                            "name":  "Electronics",
-                                            "kiosk":  "Catalog_Browser_Electronics",
-                                            "button":  "AddToCart_Kiosk_Electronics",
-                                            "url":  "https://www.amazon.com/b?node=172282"
-                                        },
-                        "apparel":  {
-                                        "name":  "Apparel",
-                                        "kiosk":  "Catalog_Browser_Apparel",
-                                        "button":  "AddToCart_Kiosk_Apparel",
-                                        "url":  "https://www.amazon.com/b?node=7141123011"
-                                    },
-                        "home":  {
-                                     "name":  "Home \u0026 Kitchen",
-                                     "kiosk":  "Catalog_Browser_HomeKitchen",
-                                     "button":  "AddToCart_Kiosk_HomeKitchen",
-                                     "url":  "https://www.amazon.com/b?node=1055398"
-                                 }
-                    },
-    "screens":  {
-                    "Screen1":  "electronics",
-                    "Screen2":  "electronics",
-                    "Screen3":  "electronics",
-                    "Screen4":  "electronics",
-                    "Screen5":  "electronics",
-                    "Screen6":  "electronics",
-                    "Screen7":  "electronics",
-                    "Screen8":  "electronics",
-                    "Screen9":  "electronics",
-                    "Screen10":  "electronics",
-                    "Screen11":  "electronics",
-                    "Apparel_Screen_01":  "apparel",
-                    "Apparel_Screen_02":  "apparel",
-                    "Apparel_Screen_03":  "apparel",
-                    "Apparel_Screen_04":  "apparel",
-                    "Apparel_Screen_05":  "apparel",
-                    "Apparel_Screen_06":  "apparel",
-                    "Apparel_Screen_07":  "apparel",
-                    "Apparel_Screen_08":  "apparel",
-                    "Screen12":  "home",
-                    "Screen13":  "home",
-                    "Screen14":  "home",
-                    "Screen15":  "home",
-                    "Screen16":  "home",
-                    "Screen17":  "home",
-                    "Screen18":  "home",
-                    "Screen19":  "home",
-                    "Screen20":  "home"
-                }
+    "version": 3,
+    "note": "Every product screen and catalog kiosk shows picture. Tapping one opens its department Amazon page right there, on the player single shared catalog browser (only one open at a time). ADD TO CART under it adds the product open there. Kiosks are the Kiosk_<Dept> entries in screens. The kiosk/button fields under departments are only used by worlds uploaded before 2026-11-29.",
+    "picture": "images/click-to-shop.jpg",
+    "departments": {
+        "electronics": {
+            "name": "Electronics",
+            "kiosk": "Catalog_Browser_Electronics",
+            "button": "AddToCart_Kiosk_Electronics",
+            "url": "https://www.amazon.com/b?node=172282"
+        },
+        "apparel": {
+            "name": "Apparel",
+            "kiosk": "Catalog_Browser_Apparel",
+            "button": "AddToCart_Kiosk_Apparel",
+            "url": "https://www.amazon.com/b?node=7141123011"
+        },
+        "home": {
+            "name": "Home & Kitchen",
+            "kiosk": "Catalog_Browser_HomeKitchen",
+            "button": "AddToCart_Kiosk_HomeKitchen",
+            "url": "https://www.amazon.com/b?node=1055398"
+        }
+    },
+    "screens": {
+        "Kiosk_Electronics": "electronics",
+        "Kiosk_Apparel": "apparel",
+        "Kiosk_HomeKitchen": "home",
+        "Screen1": "electronics",
+        "Screen2": "electronics",
+        "Screen3": "electronics",
+        "Screen4": "electronics",
+        "Screen5": "electronics",
+        "Screen6": "electronics",
+        "Screen7": "electronics",
+        "Screen8": "electronics",
+        "Screen9": "electronics",
+        "Screen10": "electronics",
+        "Screen11": "electronics",
+        "Apparel_Screen_01": "apparel",
+        "Apparel_Screen_02": "apparel",
+        "Apparel_Screen_03": "apparel",
+        "Apparel_Screen_04": "apparel",
+        "Apparel_Screen_05": "apparel",
+        "Apparel_Screen_06": "apparel",
+        "Apparel_Screen_07": "apparel",
+        "Apparel_Screen_08": "apparel",
+        "Screen12": "home",
+        "Screen13": "home",
+        "Screen14": "home",
+        "Screen15": "home",
+        "Screen16": "home",
+        "Screen17": "home",
+        "Screen18": "home",
+        "Screen19": "home",
+        "Screen20": "home"
+    }
 }
