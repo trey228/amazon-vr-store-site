@@ -26,5 +26,6 @@ To change a department's starting Amazon page, edit its `url` in `store.json`. T
 
 - `stream`: the show's HLS link (`…live-video.net/….m3u8`). To find it, open the broadcast page's source and search for `livePlaybackUrl`.
 - `title` and `offlineMessage`: shown while the stream is loading or off the air. The page retries every 20 seconds.
+- Volume: the bar in the bottom right (mute, −, +) is per viewer and remembered on their headset. If a headset won't start sound on its own, the mute button reads "Tap for sound".
 
 To change the show, edit `stream` and push. The world picks it up the next time someone joins.

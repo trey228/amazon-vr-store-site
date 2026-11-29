@@ -5,7 +5,8 @@
   <title>Amazon Live</title>
   <!-- Shown on the big screen by the entrance (a BS Browser, 1280 x 720). Plays the HLS stream in
        live.json full-screen as soon as it loads, retries while the show is offline, and asks for a
-       tap if the browser won't start sound on its own. -->
+       tap if the browser won't start sound on its own. The volume bar (bottom right) is per viewer:
+       mute, quieter, louder; the level is remembered on that headset. -->
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
     video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
@@ -15,9 +16,15 @@
     .card p { margin: 0; font-size: 30px; color: #9fb3cf; }
     .card .smile { width: 260px; height: 60px; border-bottom: 12px solid #ff9900; border-radius: 0 0 50% 50%; margin: 6px 0 26px; }
     .hidden { display: none !important; }
-    #sound { position: fixed; right: 28px; bottom: 28px; padding: 16px 26px; border-radius: 14px; border: 0;
-             background: #ff9900; color: #111; font: bold 30px "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer;
-             box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+    #volume { position: fixed; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+              border-radius: 18px; background: rgba(10,22,40,.82); box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+    #volume button { width: 72px; height: 72px; border-radius: 14px; border: 3px solid #ff9900; background: #10223d;
+                     color: #f2f6ff; font: bold 40px "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; padding: 0; }
+    #volume button:active { background: #ff9900; color: #111; }
+    #volume button.attention { background: #ff9900; color: #111; width: auto; padding: 0 20px; font-size: 30px; }
+    #level { display: flex; gap: 5px; align-items: flex-end; height: 56px; }
+    #level span { width: 12px; border-radius: 3px; background: #33507a; }
+    #level span.on { background: #ff9900; }
     #badge { position: fixed; left: 24px; top: 20px; padding: 6px 14px; border-radius: 8px; background: #e0262b;
              color: #fff; font: bold 24px "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 2px; }
   </style>
@@ -31,13 +38,23 @@
     <div class="smile"></div>
     <p id="status">Loading the show…</p>
   </div>
-  <button id="sound" class="hidden">🔊 Tap for sound</button>
+  <div id="volume">
+    <button id="mute" title="Mute">🔊</button>
+    <button id="down" title="Quieter">−</button>
+    <div id="level"></div>
+    <button id="up" title="Louder">+</button>
+  </div>
   <script>
     const RETRY_SECONDS = 20;
     const video = document.getElementById('video');
     const offline = document.getElementById('offline');
     const statusEl = document.getElementById('status');
-    const soundBtn = document.getElementById('sound');
+    const muteBtn = document.getElementById('mute');
+    const levelEl = document.getElementById('level');
+    const STEPS = 10;
+    let level = Number(localStorage.getItem('liveVolume'));       // 0..STEPS, remembered per headset
+    if (!(level >= 0 && level <= STEPS)) level = 6;
+    for (let i = 1; i <= STEPS; i++) { const b = document.createElement('span'); b.style.height = (14 + i * 4) + 'px'; levelEl.appendChild(b); }
     const badge = document.getElementById('badge');
     let hls = null, retryTimer = null;
 
@@ -52,18 +69,40 @@
       retryTimer = setTimeout(start, RETRY_SECONDS * 1000);
     }
 
-    // Start with sound; if the browser refuses, start muted and offer a button for sound.
+    let blocked = false;   // the browser wouldn't start sound by itself: the mute button asks for a tap
+    function showVolume() {
+      video.volume = level / STEPS;
+      [...levelEl.children].forEach((b, i) => b.classList.toggle('on', i < level));
+      const silent = video.muted || level === 0;
+      muteBtn.textContent = blocked ? '🔇 Tap for sound' : (silent ? '🔇' : '🔊');
+      muteBtn.classList.toggle('attention', blocked);
+      muteBtn.title = silent ? 'Unmute' : 'Mute';
+    }
+    function setLevel(n) {
+      level = Math.max(0, Math.min(STEPS, n));
+      localStorage.setItem('liveVolume', level);
+      if (level > 0 && video.muted) { video.muted = false; blocked = false; video.play().catch(() => {}); }
+      showVolume();
+    }
+    muteBtn.addEventListener('click', () => {
+      if (blocked || video.muted) { video.muted = false; blocked = false; if (level === 0) level = 3; video.play().catch(() => {}); }
+      else video.muted = true;
+      showVolume();
+    });
+    document.getElementById('down').addEventListener('click', () => setLevel(level - 1));
+    document.getElementById('up').addEventListener('click', () => setLevel(level + 1));
+    showVolume();
+
+    // Start with sound; if the browser refuses, start muted and ask for a tap on the mute button.
     async function play() {
       video.muted = false;
-      try { await video.play(); soundBtn.classList.add('hidden'); }
+      try { await video.play(); blocked = false; }
       catch (e) {
         video.muted = true;
-        try { await video.play(); soundBtn.classList.remove('hidden'); } catch (e2) { console.log('[live] play failed', e2); }
+        try { await video.play(); blocked = true; } catch (e2) { console.log('[live] play failed', e2); }
       }
+      showVolume();
     }
-
-    soundBtn.addEventListener('click', () => { video.muted = false; video.play(); soundBtn.classList.add('hidden'); });
-    document.addEventListener('click', () => { if (video.muted) { video.muted = false; video.play(); soundBtn.classList.add('hidden'); } });
     video.addEventListener('playing', () => { offline.classList.add('hidden'); badge.classList.remove('hidden'); });
 
     async function start() {
