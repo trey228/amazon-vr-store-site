@@ -62,7 +62,7 @@
     let cfg = {};
     let mode = '';                     // 'live' | 'youtube' | 'card'
     let liveUrl = '', liveFailedAt = 0;
-    let hls = null, yt = null, ytReady = false, ytList = '';
+    let hls = null, yt = null, ytReady = false;
 
     // ---- volume (applies to whichever is playing)
     const STEPS = 10;
@@ -142,8 +142,33 @@
     video.addEventListener('playing', () => { if (mode === 'live') badge.classList.remove('hidden'); });
     video.addEventListener('ended', () => { if (mode === 'live') { liveFailedAt = Date.now(); startFallback(); } });
 
-    // ---- the YouTube playlist (between shows)
-    function playlistId(s) { const m = String(s || '').match(/[?&]list=([\w-]+)/); return m ? m[1] : (/^[\w-]{10,}$/.test(s || '') ? s : ''); }
+    // ---- the YouTube playlist (between shows), on one shared clock
+    // playlist.json lists the videos and their lengths. The playlist "airs" continuously from its epoch, like a
+    // TV channel: anyone who joins drops in at the same video and second, and it keeps going when nobody's there.
+    let sched = null;                  // playlist.json
+    let clockOffset = 0;               // server time - this headset's time (from the site's Date header)
+    let hold = null;                   // { index, until }: a video that wouldn't play is being skipped
+    const now = () => Date.now() + clockOffset;
+    function scheduled() {
+      if (!sched || !sched.totalSeconds) return null;
+      let t = ((now() - Date.parse(sched.epoch)) / 1000) % sched.totalSeconds;
+      if (t < 0) t += sched.totalSeconds;
+      for (let i = 0; i < sched.videos.length; i++) {
+        const v = sched.videos[i];
+        if (t < v.seconds) return { index: i, id: v.id, at: t, left: v.seconds - t };
+        t -= v.seconds;
+      }
+      return { index: 0, id: sched.videos[0].id, at: 0, left: sched.videos[0].seconds };
+    }
+    async function loadSchedule() {
+      try {
+        const res = await fetch('playlist.json?t=' + Date.now(), { cache: 'no-store' });
+        const d = Date.parse(res.headers.get('date') || '');
+        if (d) clockOffset = d - Date.now();
+        sched = await res.json();
+      } catch (e) { console.log('[live] no playlist.json', e); }
+    }
+
     let ytApi = null;
     function loadYouTubeApi() {
       if (!ytApi) ytApi = new Promise((resolve) => {
@@ -152,38 +177,66 @@
       });
       return ytApi;
     }
+    function noteText() { return cfg.offlineMessage ? '<b>Amazon Live</b> · ' + escapeHtml(cfg.offlineMessage.replace(/\s*Back soon!?$/, '')) : ''; }
+
+    // Puts the player on the scheduled video and second (or keeps it there if it's close enough).
+    function syncYouTube(force) {
+      if (!yt || !ytReady || mode !== 'youtube') return;
+      if (hold && now() < hold.until) return;
+      hold = null;
+      const s = scheduled();
+      if (!s) return;
+      const data = yt.getVideoData ? yt.getVideoData() : {};
+      if (force || !data || data.video_id !== s.id) yt.loadVideoById({ videoId: s.id, startSeconds: Math.floor(s.at) });
+      else if (Math.abs(yt.getCurrentTime() - s.at) > 6) yt.seekTo(s.at, true);
+      if (yt.getPlayerState() === YT.PlayerState.PAUSED) yt.playVideo();
+    }
+
     async function startFallback() {
-      const list = playlistId(cfg.fallbackPlaylist);
-      nextEl.innerHTML = cfg.offlineMessage ? '<b>Amazon Live</b> · ' + escapeHtml(cfg.offlineMessage.replace(/\s*Back soon!?$/, '')) : '';
-      if (!list) { show('card'); statusEl.textContent = cfg.offlineMessage || 'Back soon'; return; }
+      nextEl.innerHTML = noteText();
+      if (!sched) await loadSchedule();
+      if (!sched || !sched.videos || !sched.videos.length) { show('card'); statusEl.textContent = cfg.offlineMessage || 'Back soon'; return; }
       show('youtube');
-      if (yt && ytReady && ytList === list) { applyVolume(); yt.playVideo(); return; }
+      if (yt && ytReady) { applyVolume(); syncYouTube(true); return; }
       await loadYouTubeApi();
-      if (yt) { try { yt.destroy(); } catch (e) {} ytReady = false; ytBox.innerHTML = ''; }
+      if (yt) return;                  // another call is already creating it
       const holder = document.createElement('div'); ytBox.appendChild(holder);
-      ytList = list;
+      const s = scheduled();
       yt = new YT.Player(holder, {
-        width: '100%', height: '100%',
-        playerVars: { listType: 'playlist', list, autoplay: 1, loop: 1, controls: 0, rel: 0, playsinline: 1,
+        width: '100%', height: '100%', videoId: s.id,
+        playerVars: { start: Math.floor(s.at), autoplay: 1, controls: 0, rel: 0, playsinline: 1,
                       modestbranding: 1, iv_load_policy: 3, disablekb: 1, cc_load_policy: 0 },
         events: {
           onReady: () => {
             ytReady = true;
             applyVolume();
-            if (mode === 'youtube') yt.playVideo(); else yt.pauseVideo();
+            if (mode === 'youtube') syncYouTube(false); else yt.pauseVideo();
             // If sound wasn't allowed to start, YouTube stays unstarted: start muted and ask for a tap.
             setTimeout(() => {
               if (mode === 'youtube' && yt.getPlayerState() !== YT.PlayerState.PLAYING && !muted) {
-                blocked = true; applyVolume(); yt.playVideo();
+                blocked = true; applyVolume(); syncYouTube(true);
               }
             }, 4000);
           },
-          // no captions over the picture (YouTube can switch them on by itself)
-          onStateChange: (e) => { if (e.data === YT.PlayerState.PLAYING) { try { yt.unloadModule('captions'); yt.unloadModule('cc'); } catch (err) {} } },
-          onError: (e) => { console.log('[live] YouTube error', e.data); if (mode === 'youtube') setTimeout(() => yt.nextVideo(), 1500); },
+          onStateChange: (e) => {
+            // no captions over the picture (YouTube can switch them on by itself)
+            if (e.data === YT.PlayerState.PLAYING) { try { yt.unloadModule('captions'); yt.unloadModule('cc'); } catch (err) {} }
+            if (e.data === YT.PlayerState.ENDED && mode === 'youtube') setTimeout(() => syncYouTube(true), 500);
+          },
+          onError: (e) => {
+            // A video that won't play here: show the next one until this one's slot is over.
+            console.log('[live] YouTube error', e.data);
+            const s = scheduled();
+            if (!s || mode !== 'youtube') return;
+            const next = sched.videos[(s.index + 1) % sched.videos.length];
+            hold = { index: s.index, until: now() + s.left * 1000 };
+            yt.loadVideoById({ videoId: next.id, startSeconds: 0 });
+          },
         },
       });
     }
+    setInterval(() => syncYouTube(false), 15000);     // stay on the shared clock
+    setInterval(loadSchedule, 30 * 60 * 1000);       // pick up playlist changes
 
     function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -197,7 +250,7 @@
       if (mayTryLive && (mode !== 'live' || liveUrl !== stream)) { if (hls) { hls.destroy(); hls = null; } startLive(stream); }
       else if (!stream && mode === 'live') startFallback();
       else if (!mayTryLive && mode !== 'youtube' && mode !== 'card') startFallback();
-      else if (mode === 'youtube') nextEl.innerHTML = cfg.offlineMessage ? '<b>Amazon Live</b> · ' + escapeHtml(cfg.offlineMessage.replace(/\s*Back soon!?$/, '')) : '';
+      else if (mode === 'youtube') nextEl.innerHTML = noteText();
     }
 
     applyVolume();

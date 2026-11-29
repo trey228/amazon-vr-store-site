@@ -1,0 +1,58 @@
+{
+  "playlist": "PLSYN_eC6VFJUWTijdKO_bJ1eo5OZGaq8Z",
+  "note": "Written by .github/scripts/update-playlist.mjs. The live screen plays these in order on a shared clock starting at 'epoch'.",
+  "epoch": "2026-01-01T00:00:00Z",
+  "totalSeconds": 6363,
+  "videos": [
+    {
+      "id": "6YNZlXfW6Ho",
+      "seconds": 242,
+      "title": "Ella Mai - Boo'd Up"
+    },
+    {
+      "id": "bbw4-yOszDc",
+      "seconds": 175,
+      "title": "Ella Mai - Little Things (Official Lyric Video)"
+    },
+    {
+      "id": "sWmPeVhFTq4",
+      "seconds": 188,
+      "title": "\"Like This\" (Official Music Video) | Season 3 Ep. 17 | STAR"
+    },
+    {
+      "id": "-MXOspWx7ic",
+      "seconds": 322,
+      "title": "Chris Brown - Wall To Wall (Official HD Video)"
+    },
+    {
+      "id": "6L_k74BOLag",
+      "seconds": 547,
+      "title": "Chris Brown - No Guidance (Official Video) ft. Drake"
+    },
+    {
+      "id": "hQqQ0cctuu8",
+      "seconds": 245,
+      "title": "Flo Rida - Club Can't Handle Me ft. David Guetta #StepUp3D Exclusive"
+    },
+    {
+      "id": "RQxQZV66Bl8",
+      "seconds": 251,
+      "title": "803Fresh - Boots On The Ground (Official Music Video) \"Where Them Fans At?\""
+    },
+    {
+      "id": "cODo1NIhhvQ",
+      "seconds": 2311,
+      "title": "90s and 00s Hip Hop & RnB Mix | Good Music Ep. 9 | DJ Darryl J"
+    },
+    {
+      "id": "qUHVkEGqibE",
+      "seconds": 1851,
+      "title": "90s-2000s Old School Hip-Hop & R&B Mix 2024 🔥 | All-Time Bangers"
+    },
+    {
+      "id": "e265_NvKvRQ",
+      "seconds": 231,
+      "title": "Fantasia - Truth Is (Official Video)"
+    }
+  ]
+}

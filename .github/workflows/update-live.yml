@@ -1,6 +1,8 @@
 # Keeps the in-world Amazon Live screen on the channel's current show.
 # Every 10 minutes it reads the Amazon Live channel in live.json's "source" (.github/scripts/update-live.mjs).
-# When the show or its stream link changes, it commits live.json and starts the Pages deploy.
+# Once an hour (minute 0) it also re-reads the YouTube playlist into playlist.json (.github/scripts/update-playlist.mjs),
+# which the screen plays on a shared clock between shows.
+# When either file changes, it commits it and starts the Pages deploy.
 # (A push made with the workflow's own token doesn't trigger other workflows, so it starts the deploy itself.)
 # GitHub may run scheduled jobs a few minutes late, and pauses them after 60 days without repo activity.
 name: Update Amazon Live screen
@@ -29,14 +31,20 @@ jobs:
       - id: check
         run: |
           node .github/scripts/update-live.mjs | tee result.txt
-          echo "result=$(tail -n 1 result.txt)" >> "$GITHUB_OUTPUT"
+          live=$(tail -n 1 result.txt)
+          pl=unchanged
+          if [ "$(date -u +%M)" -lt 10 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            node .github/scripts/update-playlist.mjs | tee playlist-result.txt
+            pl=$(tail -n 1 playlist-result.txt)
+          fi
+          if [ "$live" = changed ] || [ "$pl" = changed ]; then echo "result=changed" >> "$GITHUB_OUTPUT"; else echo "result=unchanged" >> "$GITHUB_OUTPUT"; fi
       - if: steps.check.outputs.result == 'changed'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live.json
+          git add live.json playlist.json
           git commit -m "Live screen: $(node -p 'require("./live.json").status')"
           git push
           gh workflow run pages.yml --ref main

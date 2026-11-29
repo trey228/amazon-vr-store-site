@@ -38,3 +38,9 @@ To change the show, edit `stream` and push. The world picks it up the next time 
 - Otherwise it clears `stream`. The screen then plays the YouTube playlist in `fallbackPlaylist` (looping), with a small "Amazon Live · Next show: <day> at <time> Central" note. It switches to the show as soon as it goes live, and back to the playlist when it ends. The screen re-reads `live.json` every 30 seconds.
 
 It only uses the channel's own shows, never other channels' shows on the same page. When something changes, it commits and redeploys the site. To follow a different channel, change `source` to its `https://www.amazon.com/live/channel/<id>` link. To run it straight away: Actions → Update Amazon Live screen → Run workflow.
+
+### The playlist between shows
+
+Between shows the screen plays the YouTube playlist in `live.json`'s `fallbackPlaylist`, **on one shared clock** like a TV channel. Everyone sees the same video at the same second. Joining doesn't restart it, and it keeps going when nobody is in the world.
+
+`playlist.json` lists the playlist's videos and their lengths. The schedule starts at `epoch`, and the order is the playlist's order. The same workflow re-reads the playlist once an hour (`.github/scripts/update-playlist.mjs`), so adding or removing videos on YouTube is picked up automatically. Videos that are private or unavailable are skipped.
