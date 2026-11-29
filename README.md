@@ -13,8 +13,8 @@ The site is live at **https://trey228.github.io/amazon-vr-store-site/** and is p
 
 | File | What it is |
 | --- | --- |
-| `store.json` | The screen picture; each department's Amazon link, kiosk browser and kiosk button; and which department each screen (by its Unity name) belongs to. |
-| `catalog.html?dept=…` | The kiosk's start page, with a START SHOPPING button. |
+| `store.json` | The screen picture; each department's Amazon link; and which department each screen and kiosk (`Kiosk_<Dept>`, by Unity name) belongs to. |
+| `catalog.html?dept=…` | The old kiosk start page (no longer used in-world). |
 | `cart.html?station=1…5` | The cart and checkout form on each checkout station. |
 | `config.js` | `WEBHOOK_URL`, the GoHighLevel Inbound Webhook. |
 
