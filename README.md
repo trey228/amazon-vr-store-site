@@ -35,6 +35,6 @@ To change the show, edit `stream` and push. The world picks it up the next time 
 `.github/workflows/update-live.yml` runs every 10 minutes. It reads the Amazon Live channel in `live.json`'s `source` and updates `live.json` (`.github/scripts/update-live.mjs`):
 
 - When the channel is live, it sets `stream` to that show's link.
-- Otherwise it clears `stream`, and the screen shows "Next show: <day> at <time> Central" (or "Back soon").
+- Otherwise it clears `stream`. The screen then plays the YouTube playlist in `fallbackPlaylist` (looping), with a small "Amazon Live · Next show: <day> at <time> Central" note. It switches to the show as soon as it goes live, and back to the playlist when it ends. The screen re-reads `live.json` every 30 seconds.
 
 It only uses the channel's own shows, never other channels' shows on the same page. When something changes, it commits and redeploys the site. To follow a different channel, change `source` to its `https://www.amazon.com/live/channel/<id>` link. To run it straight away: Actions → Update Amazon Live screen → Run workflow.

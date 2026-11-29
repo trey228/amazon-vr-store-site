@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <title>Amazon Live</title>
-  <!-- Shown on the big screen by the entrance (a BS Browser, 1280 x 720). Plays the HLS stream in
-       live.json full-screen as soon as it loads, retries while the show is offline, and asks for a
-       tap if the browser won't start sound on its own. The volume bar (bottom right) is per viewer:
-       mute, quieter, louder; the level is remembered on that headset. -->
+  <!-- The big screen by the entrance (a BS Browser, 1280 x 720).
+       - When live.json has a stream (the Amazon Live channel is on air), it plays that.
+       - Otherwise it plays the YouTube playlist in live.json's "fallbackPlaylist" (looping), with a small
+         "Amazon Live: next show ..." note, and switches to the live show as soon as one starts.
+       live.json is re-read every 30 seconds (it's kept up to date by .github/workflows/update-live.yml).
+       The volume bar (bottom right) is per viewer: mute, quieter, louder; remembered on that headset. -->
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-    video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+    video, #yt { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+    video { object-fit: contain; }
     .card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
             background: radial-gradient(ellipse at center, #10223d 0%, #0a1628 70%); color: #f2f6ff; text-align: center; }
     .card h1 { margin: 0 0 14px; font-size: 64px; letter-spacing: 1px; }
@@ -17,7 +20,7 @@
     .card .smile { width: 260px; height: 60px; border-bottom: 12px solid #ff9900; border-radius: 0 0 50% 50%; margin: 6px 0 26px; }
     .hidden { display: none !important; }
     #volume { position: fixed; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
-              border-radius: 18px; background: rgba(10,22,40,.82); box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+              border-radius: 18px; background: rgba(10,22,40,.82); box-shadow: 0 6px 24px rgba(0,0,0,.5); z-index: 10; }
     #volume button { width: 72px; height: 72px; border-radius: 14px; border: 3px solid #ff9900; background: #10223d;
                      color: #f2f6ff; font: bold 40px "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; padding: 0; }
     #volume button:active { background: #ff9900; color: #111; }
@@ -26,17 +29,22 @@
     #level span { width: 12px; border-radius: 3px; background: #33507a; }
     #level span.on { background: #ff9900; }
     #badge { position: fixed; left: 24px; top: 20px; padding: 6px 14px; border-radius: 8px; background: #e0262b;
-             color: #fff; font: bold 24px "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 2px; }
+             color: #fff; font: bold 24px "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 2px; z-index: 10; }
+    #next { position: fixed; left: 24px; top: 20px; max-width: 70%; padding: 8px 16px; border-radius: 10px;
+            background: rgba(10,22,40,.85); color: #f2f6ff; font: 600 22px "Segoe UI", Roboto, Arial, sans-serif; z-index: 10; }
+    #next b { color: #ff9900; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 </head>
 <body>
-  <video id="video" playsinline autoplay></video>
+  <video id="video" class="hidden" playsinline></video>
+  <div id="yt" class="hidden"></div>
   <div id="badge" class="hidden">LIVE</div>
+  <div id="next" class="hidden"></div>
   <div id="offline" class="card">
     <h1 id="title">Amazon Live</h1>
     <div class="smile"></div>
-    <p id="status">Loading the show…</p>
+    <p id="status">Loading…</p>
   </div>
   <div id="volume">
     <button id="mute" title="Mute">🔊</button>
@@ -45,36 +53,31 @@
     <button id="up" title="Louder">+</button>
   </div>
   <script>
-    const RETRY_SECONDS = 20;
-    const video = document.getElementById('video');
-    const offline = document.getElementById('offline');
-    const statusEl = document.getElementById('status');
-    const muteBtn = document.getElementById('mute');
-    const levelEl = document.getElementById('level');
+    const CHECK_SECONDS = 30;          // how often live.json is re-read
+    const LIVE_RETRY_SECONDS = 60;     // after a live stream fails, play the playlist this long before trying again
+    const $ = (id) => document.getElementById(id);
+    const video = $('video'), ytBox = $('yt'), offline = $('offline'), statusEl = $('status');
+    const badge = $('badge'), nextEl = $('next'), muteBtn = $('mute'), levelEl = $('level');
+
+    let cfg = {};
+    let mode = '';                     // 'live' | 'youtube' | 'card'
+    let liveUrl = '', liveFailedAt = 0;
+    let hls = null, yt = null, ytReady = false, ytList = '';
+
+    // ---- volume (applies to whichever is playing)
     const STEPS = 10;
     const saved = localStorage.getItem('liveVolume');            // 0..STEPS, remembered per headset
     let level = saved === null ? 6 : Number(saved);
     if (!(level >= 0 && level <= STEPS)) level = 6;
+    let muted = false, blocked = false;  // blocked: the browser wouldn't start sound by itself
     for (let i = 1; i <= STEPS; i++) { const b = document.createElement('span'); b.style.height = (14 + i * 4) + 'px'; levelEl.appendChild(b); }
-    const badge = document.getElementById('badge');
-    let hls = null, retryTimer = null;
 
-    function showOffline(msg) {
-      offline.classList.remove('hidden');
-      badge.classList.add('hidden');
-      statusEl.textContent = msg;
-    }
-
-    function retryLater() {
-      clearTimeout(retryTimer);
-      retryTimer = setTimeout(start, RETRY_SECONDS * 1000);
-    }
-
-    let blocked = false;   // the browser wouldn't start sound by itself: the mute button asks for a tap
-    function showVolume() {
+    function applyVolume() {
+      const silent = muted || blocked || level === 0;
       video.volume = level / STEPS;
+      video.muted = silent;
+      if (yt && ytReady) { yt.setVolume(level * 10); if (silent) yt.mute(); else yt.unMute(); }
       [...levelEl.children].forEach((b, i) => b.classList.toggle('on', i < level));
-      const silent = video.muted || level === 0;
       muteBtn.textContent = blocked ? '🔇 Tap for sound' : (silent ? '🔇' : '🔊');
       muteBtn.classList.toggle('attention', blocked);
       muteBtn.title = silent ? 'Unmute' : 'Mute';
@@ -82,59 +85,122 @@
     function setLevel(n) {
       level = Math.max(0, Math.min(STEPS, n));
       localStorage.setItem('liveVolume', level);
-      if (level > 0 && video.muted) { video.muted = false; blocked = false; video.play().catch(() => {}); }
-      showVolume();
+      if (level > 0) { muted = false; blocked = false; }
+      applyVolume(); resume();
     }
     muteBtn.addEventListener('click', () => {
-      if (blocked || video.muted) { video.muted = false; blocked = false; if (level === 0) level = 3; video.play().catch(() => {}); }
-      else video.muted = true;
-      showVolume();
+      if (blocked || muted) { blocked = false; muted = false; if (level === 0) level = 3; }
+      else muted = true;
+      applyVolume(); resume();
     });
-    document.getElementById('down').addEventListener('click', () => setLevel(level - 1));
-    document.getElementById('up').addEventListener('click', () => setLevel(level + 1));
-    showVolume();
-
-    // Start with sound; if the browser refuses, start muted and ask for a tap on the mute button.
-    async function play() {
-      video.muted = false;
-      try { await video.play(); blocked = false; }
-      catch (e) {
-        video.muted = true;
-        try { await video.play(); blocked = true; } catch (e2) { console.log('[live] play failed', e2); }
-      }
-      showVolume();
+    $('down').addEventListener('click', () => setLevel(level - 1));
+    $('up').addEventListener('click', () => setLevel(level + 1));
+    function resume() {
+      if (mode === 'live') video.play().catch(() => {});
+      if (mode === 'youtube' && yt && ytReady) yt.playVideo();
     }
-    video.addEventListener('playing', () => { offline.classList.add('hidden'); badge.classList.remove('hidden'); });
 
-    async function start() {
-      let cfg;
-      try { cfg = await (await fetch('live.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
-      catch (e) { showOffline('Back soon'); retryLater(); return; }
-      if (cfg.title) document.getElementById('title').textContent = cfg.title;
-      if (!cfg.stream) { showOffline(cfg.offlineMessage || 'Back soon'); retryLater(); return; }
+    // ---- what's on screen
+    function show(which) {
+      mode = which;
+      video.classList.toggle('hidden', which !== 'live');
+      ytBox.classList.toggle('hidden', which !== 'youtube');
+      badge.classList.add('hidden');
+      offline.classList.toggle('hidden', which !== 'card');
+      nextEl.classList.toggle('hidden', which !== 'youtube' || !cfg.offlineMessage);
+      if (which !== 'live' && hls) { hls.destroy(); hls = null; video.removeAttribute('src'); video.load(); liveUrl = ''; }
+      if (which !== 'youtube' && yt && ytReady) yt.pauseVideo();
+    }
+
+    // ---- the live show
+    function startLive(url) {
+      show('live');
+      liveUrl = url;
       statusEl.textContent = 'Loading the show…';
-      if (hls) { hls.destroy(); hls = null; }
+      const go = async () => {
+        applyVolume();
+        try { await video.play(); }
+        catch (e) { blocked = !muted; applyVolume(); try { await video.play(); } catch (e2) { console.log('[live] play failed', e2); } }
+      };
       if (window.Hls && Hls.isSupported()) {
         hls = new Hls({ liveSyncDurationCount: 3 });
-        hls.on(Hls.Events.MANIFEST_PARSED, play);
+        hls.on(Hls.Events.MANIFEST_PARSED, go);
         hls.on(Hls.Events.ERROR, (ev, data) => {
           if (!data.fatal) return;
           console.log('[live] stream error', data.type, data.details);
-          hls.destroy(); hls = null;
-          showOffline(cfg.offlineMessage || 'The show is off the air right now. Back soon!');
-          retryLater();
+          liveFailedAt = Date.now();
+          startFallback();
         });
-        hls.loadSource(cfg.stream);
+        hls.loadSource(url);
         hls.attachMedia(video);
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = cfg.stream; play();
+        video.src = url; go();
       } else {
-        showOffline('This browser can’t play the show.');
+        liveFailedAt = Date.now(); startFallback();
       }
     }
+    video.addEventListener('playing', () => { if (mode === 'live') badge.classList.remove('hidden'); });
+    video.addEventListener('ended', () => { if (mode === 'live') { liveFailedAt = Date.now(); startFallback(); } });
 
-    video.addEventListener('ended', () => { showOffline('The show has ended. Back soon!'); retryLater(); });
-    start();
+    // ---- the YouTube playlist (between shows)
+    function playlistId(s) { const m = String(s || '').match(/[?&]list=([\w-]+)/); return m ? m[1] : (/^[\w-]{10,}$/.test(s || '') ? s : ''); }
+    let ytApi = null;
+    function loadYouTubeApi() {
+      if (!ytApi) ytApi = new Promise((resolve) => {
+        window.onYouTubeIframeAPIReady = resolve;
+        const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+      });
+      return ytApi;
+    }
+    async function startFallback() {
+      const list = playlistId(cfg.fallbackPlaylist);
+      nextEl.innerHTML = cfg.offlineMessage ? '<b>Amazon Live</b> · ' + escapeHtml(cfg.offlineMessage.replace(/\s*Back soon!?$/, '')) : '';
+      if (!list) { show('card'); statusEl.textContent = cfg.offlineMessage || 'Back soon'; return; }
+      show('youtube');
+      if (yt && ytReady && ytList === list) { applyVolume(); yt.playVideo(); return; }
+      await loadYouTubeApi();
+      if (yt) { try { yt.destroy(); } catch (e) {} ytReady = false; ytBox.innerHTML = ''; }
+      const holder = document.createElement('div'); ytBox.appendChild(holder);
+      ytList = list;
+      yt = new YT.Player(holder, {
+        width: '100%', height: '100%',
+        playerVars: { listType: 'playlist', list, autoplay: 1, loop: 1, controls: 0, rel: 0, playsinline: 1,
+                      modestbranding: 1, iv_load_policy: 3, disablekb: 1 },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            applyVolume();
+            if (mode === 'youtube') yt.playVideo(); else yt.pauseVideo();
+            // If sound wasn't allowed to start, YouTube stays unstarted: start muted and ask for a tap.
+            setTimeout(() => {
+              if (mode === 'youtube' && yt.getPlayerState() !== YT.PlayerState.PLAYING && !muted) {
+                blocked = true; applyVolume(); yt.playVideo();
+              }
+            }, 4000);
+          },
+          onError: (e) => { console.log('[live] YouTube error', e.data); if (mode === 'youtube') setTimeout(() => yt.nextVideo(), 1500); },
+        },
+      });
+    }
+
+    function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+    // ---- decide what to play, every CHECK_SECONDS
+    async function check() {
+      try { cfg = await (await fetch('live.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
+      catch (e) { if (!mode) startFallback(); return; }
+      if (cfg.title) $('title').textContent = cfg.title;
+      const stream = cfg.stream || '';
+      const mayTryLive = stream && Date.now() - liveFailedAt > LIVE_RETRY_SECONDS * 1000;
+      if (mayTryLive && (mode !== 'live' || liveUrl !== stream)) { if (hls) { hls.destroy(); hls = null; } startLive(stream); }
+      else if (!stream && mode === 'live') startFallback();
+      else if (!mayTryLive && mode !== 'youtube' && mode !== 'card') startFallback();
+      else if (mode === 'youtube') nextEl.innerHTML = cfg.offlineMessage ? '<b>Amazon Live</b> · ' + escapeHtml(cfg.offlineMessage.replace(/\s*Back soon!?$/, '')) : '';
+    }
+
+    applyVolume();
+    check();
+    setInterval(check, CHECK_SECONDS * 1000);
   </script>
 </body>
 </html>

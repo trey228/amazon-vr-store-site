@@ -3,5 +3,6 @@
   "stream": "",
   "offlineMessage": "Next show: Tuesday, Dec 1 at 8 AM Central. Back soon!",
   "source": "https://www.amazon.com/live/channel/958d17b0-5e50-4d81-a444-1d99885e851a",
-  "status": "SETUP, starts 2026-12-01T14:00:00.000Z"
+  "status": "SETUP, starts 2026-12-01T14:00:00.000Z",
+  "fallbackPlaylist": "PLSYN_eC6VFJUWTijdKO_bJ1eo5OZGaq8Z"
 }
