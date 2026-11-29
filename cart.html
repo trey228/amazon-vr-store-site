@@ -101,9 +101,14 @@
         const p = products[c.id] || {};
         return { id: c.id, name: p.name || c.id, price: p.price || "", qty: c.qty, url: p.url || "" };
       });
+      const [first_name, ...rest] = name.split(/\s+/);
       const payload = {
-        name, email, consent: true, source: STORE_NAME, station,
+        name, first_name, last_name: rest.join(" "), email, consent: true, source: STORE_NAME, station,
+        item_count: items.reduce((a, i) => a + i.qty, 0),
         items,
+        // ready to drop into an email body (GoHighLevel: {{inboundWebhookRequest.items_html}})
+        items_html: items.map((i) => `<p><strong>${escapeHtml(i.name)}</strong>${i.qty > 1 ? " &times; " + i.qty : ""}${i.price ? " &ndash; " + escapeHtml(i.price) : ""}<br>` +
+          (i.url ? `<a href="${escapeHtml(i.url)}">View on Amazon</a>` : "Link coming soon") + "</p>").join(""),
         items_text: items.map((i) => `${i.name}${i.qty > 1 ? " x" + i.qty : ""}${i.price ? " - " + i.price : ""}${i.url ? "\n" + i.url : ""}`).join("\n\n"),
       };
       $("send").disabled = true;
