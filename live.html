@@ -52,7 +52,8 @@
     const muteBtn = document.getElementById('mute');
     const levelEl = document.getElementById('level');
     const STEPS = 10;
-    let level = Number(localStorage.getItem('liveVolume'));       // 0..STEPS, remembered per headset
+    const saved = localStorage.getItem('liveVolume');            // 0..STEPS, remembered per headset
+    let level = saved === null ? 6 : Number(saved);
     if (!(level >= 0 && level <= STEPS)) level = 6;
     for (let i = 1; i <= STEPS; i++) { const b = document.createElement('span'); b.style.height = (14 + i * 4) + 'px'; levelEl.appendChild(b); }
     const badge = document.getElementById('badge');
