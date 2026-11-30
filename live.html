@@ -19,6 +19,9 @@
     .card p { margin: 0; font-size: 30px; color: #9fb3cf; }
     .card .smile { width: 260px; height: 60px; border-bottom: 12px solid #ff9900; border-radius: 0 0 50% 50%; margin: 6px 0 26px; }
     .hidden { display: none !important; }
+    /* Covers the video so clicks never reach YouTube: its title link, logo and "More videos" would take this
+       viewer's screen to other videos and off this page (each player has their own copy of the screen). */
+    #shield { position: fixed; inset: 0; z-index: 5; background: transparent; }
     #volume { position: fixed; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
               border-radius: 18px; background: rgba(10,22,40,.82); box-shadow: 0 6px 24px rgba(0,0,0,.5); z-index: 10; }
     #volume button { width: 72px; height: 72px; border-radius: 14px; border: 3px solid #ff9900; background: #10223d;
@@ -46,6 +49,7 @@
     <div class="smile"></div>
     <p id="status">Loading…</p>
   </div>
+  <div id="shield"></div>
   <div id="volume">
     <button id="mute" title="Mute">🔊</button>
     <button id="down" title="Quieter">−</button>
@@ -92,6 +96,11 @@
       if (blocked || muted) { blocked = false; muted = false; if (level === 0) level = 3; }
       else muted = true;
       applyVolume(); resume();
+    });
+    // A tap on the picture only turns the sound on if it was blocked, and keeps it playing on the shared clock.
+    $('shield').addEventListener('click', () => {
+      if (blocked) { blocked = false; applyVolume(); }
+      resume(); syncYouTube(false);
     });
     $('down').addEventListener('click', () => setLevel(level - 1));
     $('up').addEventListener('click', () => setLevel(level + 1));
