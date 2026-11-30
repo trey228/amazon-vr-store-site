@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microphone test</title>
+<!-- Checks whether the browser showing this page (Altspace's menu browser or an in-world screen) lets a page use
+     the microphone. The store worker's voice questions depend on it. Nothing is uploaded or saved anywhere. -->
+<style>
+  body { margin: 0; font: 22px/1.4 system-ui, Segoe UI, Arial, sans-serif; background: #131a22; color: #fff; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px; }
+  h1 { margin: 0 0 6px; font-size: 38px; }
+  .sub { color: #c8ccd2; margin: 0 0 24px; }
+  button { font: inherit; font-weight: 700; padding: 18px 30px; border: 0; border-radius: 12px; cursor: pointer;
+           background: #ff9900; color: #131a22; margin: 6px 10px 6px 0; }
+  button:disabled { background: #555; color: #999; cursor: default; }
+  .card { background: #232f3e; border-radius: 14px; padding: 20px 24px; margin: 0 0 18px; }
+  .row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid #34414f; }
+  .row:last-child { border-bottom: 0; }
+  .yes { color: #5fd38d; font-weight: 700; } .no { color: #ff6b6b; font-weight: 700; } .wait { color: #c8ccd2; }
+  #meter { height: 34px; background: #0d1218; border-radius: 8px; overflow: hidden; margin: 12px 0 4px; }
+  #bar { height: 100%; width: 0; background: linear-gradient(90deg, #5fd38d, #ff9900); transition: width 60ms; }
+  #result { font-size: 30px; font-weight: 800; text-align: center; padding: 22px; border-radius: 14px; background: #34414f; }
+  #heard { min-height: 1.4em; font-style: italic; }
+  small { color: #9aa3ad; font-size: 16px; word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Microphone test</h1>
+  <p class="sub">Press the button, allow the microphone if asked, then talk. Tell Claude what the box at the bottom says.</p>
+
+  <div class="card">
+    <button id="micBtn">1. Test my microphone</button>
+    <button id="playBtn" disabled>2. Play back what I said</button>
+    <button id="sttBtn" disabled>3. Try speech to text</button>
+    <div id="meter"><div id="bar"></div></div>
+    <div id="status" class="wait">Not started.</div>
+    <div id="heard"></div>
+    <audio id="player" controls style="width:100%;margin-top:10px;display:none"></audio>
+  </div>
+
+  <div class="card" id="checks"></div>
+
+  <div id="result">Press "Test my microphone" to start.</div>
+  <p><small id="ua"></small></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const state = { secure: window.isSecureContext, gum: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+                recorder: typeof MediaRecorder !== "undefined", speech: !!SR,
+                permission: null, heardSound: false, recorded: false, sttText: null, error: "" };
+let chunks = [], recordedUrl = null, stream = null;
+
+function format() {
+  try { return ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t)) || "default"; }
+  catch { return "none"; }
+}
+function mark(v, yes = "Yes", no = "No") { return v === null ? '<span class="wait">not tested</span>' : v ? `<span class="yes">${yes}</span>` : `<span class="no">${no}</span>`; }
+function render() {
+  $("checks").innerHTML = [
+    ["Secure page (https)", mark(state.secure)],
+    ["Page can ask for the microphone", mark(state.gum)],
+    ["Microphone allowed", mark(state.permission, "Yes", "Blocked")],
+    ["Heard your voice", state.permission ? mark(state.heardSound, "Yes", "Silent so far") : mark(null)],
+    ["Can record a clip", mark(state.recorder && (state.recorded || null), "Yes (" + format() + ")", "No")],
+    ["Built-in speech to text", state.speech ? (state.sttText === null ? '<span class="wait">available, not tested</span>'
+        : mark(!!state.sttText, "Works", "Didn't work")) : '<span class="no">Not available</span>'],
+  ].map(([k, v]) => `<div class="row"><span>${k}</span>${v}</div>`).join("");
+
+  let msg, color;
+  if (!state.gum || state.permission === false) { msg = "NO MIC: typing only" + (state.error ? " (" + state.error + ")" : ""); color = "#7a2630"; }
+  else if (state.permission && state.heardSound && state.recorded) { msg = "MIC WORKS: voice questions are possible"; color = "#1f6b45"; }
+  else if (state.permission && !state.heardSound) { msg = "MIC ALLOWED but silent: talk louder or check the headset mic"; color = "#7a5a10"; }
+  else if (state.permission) { msg = "MIC ALLOWED: keep talking..."; color = "#34414f"; }
+  else { msg = "Press \"Test my microphone\" to start."; color = "#34414f"; }
+  $("result").textContent = msg; $("result").style.background = color;
+}
+
+$("micBtn").onclick = async () => {
+  $("micBtn").disabled = true;
+  $("status").textContent = "Asking for the microphone...";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    state.permission = true;
+  } catch (e) {
+    state.permission = false; state.error = e.name || String(e);
+    $("status").textContent = "The microphone was blocked: " + (e.name || "") + " " + (e.message || "");
+    $("micBtn").disabled = false; render(); return;
+  }
+  // level meter
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); an.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    (function tick() {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      $("bar").style.width = Math.min(100, peak / 64 * 100) + "%";
+      if (peak > 12 && !state.heardSound) { state.heardSound = true; render(); }
+      requestAnimationFrame(tick);
+    })();
+  } catch (e) { $("status").textContent = "Meter unavailable: " + e.message; }
+  // record 5 seconds
+  if (state.recorder) {
+    $("status").textContent = "Recording for 5 seconds. Say something like \"Where are the headphones?\"";
+    chunks = [];
+    const t = format();
+    const rec = new MediaRecorder(stream, t === "default" || t === "none" ? undefined : { mimeType: t });
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      const blob = new Blob(chunks, { type: rec.mimeType });
+      state.recorded = blob.size > 0;
+      recordedUrl = URL.createObjectURL(blob);
+      $("status").textContent = `Recorded ${(blob.size / 1024).toFixed(1)} KB. Press "Play back" to hear it.`;
+      $("playBtn").disabled = !state.recorded; $("micBtn").disabled = false; $("micBtn").textContent = "1. Test again";
+      render();
+    };
+    rec.start(); setTimeout(() => rec.state === "recording" && rec.stop(), 5000);
+  } else { $("status").textContent = "Microphone works, but this browser can't record clips."; $("micBtn").disabled = false; }
+  $("sttBtn").disabled = !state.speech;
+  render();
+};
+
+$("playBtn").onclick = () => { const p = $("player"); p.src = recordedUrl; p.style.display = "block"; p.play(); };
+
+$("sttBtn").onclick = () => {
+  const r = new SR(); r.lang = "en-US"; r.interimResults = true;
+  $("heard").textContent = "Listening... say a sentence.";
+  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(" "); $("heard").textContent = "Heard: " + t; state.sttText = t; render(); };
+  r.onerror = e => { $("heard").textContent = "Speech to text failed: " + e.error; if (state.sttText === null) state.sttText = ""; render(); };
+  r.onend = () => { if (state.sttText === null) { state.sttText = ""; $("heard").textContent += " (nothing came back)"; } render(); };
+  try { r.start(); } catch (e) { $("heard").textContent = "Speech to text failed: " + e.message; state.sttText = ""; render(); }
+};
+
+$("ua").textContent = "Browser: " + navigator.userAgent;
+render();
+</script>
+</body>
+</html>
