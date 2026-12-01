@@ -98,6 +98,12 @@ const next = mine.filter(b => UPCOMING.has(b.status) && b.startTime && new Date(
                  .sort((a, b) => new Date(a.startTime) - new Date(b.startTime))[0];
 
 const out = { ...cfg };
+// The channel's own stream address (the same for every show). live.html asks it directly every 30 s, so a show
+// starts on the screen even when this job runs late. Only taken from this channel's records or the channel page's
+// featured player, never from other channels' shows on the page.
+const own = mine.find(b => b.livePlaybackUrl) || featured.find(f => f.livePlaybackUrl);
+if (own && /live-video\.net\/.+\.m3u8/.test(own.livePlaybackUrl)) out.channelStream = own.livePlaybackUrl;
+out.nextStart = next && !live ? next.startTime : "";   // live.html hides "Next show" once this time has passed
 if (live) {
   out.title = live.broadcastTitle || live.channelTitle || "Amazon Live";
   out.stream = live.livePlaybackUrl;

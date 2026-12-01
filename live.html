@@ -116,7 +116,7 @@
       ytBox.classList.toggle('hidden', which !== 'youtube');
       badge.classList.add('hidden');
       offline.classList.toggle('hidden', which !== 'card');
-      nextEl.classList.toggle('hidden', which !== 'youtube' || !cfg.offlineMessage);
+      nextEl.classList.toggle('hidden', which !== 'youtube' || !nextShowText());
       if (which !== 'live' && hls) { hls.destroy(); hls = null; video.removeAttribute('src'); video.load(); liveUrl = ''; }
       if (which !== 'youtube' && yt && ytReady) yt.pauseVideo();
     }
@@ -186,7 +186,18 @@
       });
       return ytApi;
     }
-    function noteText() { return cfg.offlineMessage ? '<b>Amazon Live</b> · ' + escapeHtml(cfg.offlineMessage.replace(/\s*Back soon!?$/, '')) : ''; }
+    // "Next show: ..." only while that time is still ahead; once it has passed the note goes away.
+    function nextShowText() {
+      if (cfg.nextStart !== undefined) {
+        const d = Date.parse(cfg.nextStart || '');
+        if (!(d > now())) return '';
+        const day = new Date(d).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'short', day: 'numeric' });
+        const time = new Date(d).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }).replace(':00', '');
+        return `Next show: ${day} at ${time} Central`;
+      }
+      return (cfg.offlineMessage || '').replace(/\s*Back soon!?$/, '');
+    }
+    function noteText() { const t = nextShowText(); return t ? '<b>Amazon Live</b> · ' + escapeHtml(t) : ''; }
 
     // Puts the player on the scheduled video and second (or keeps it there if it's close enough).
     function syncYouTube(force) {
@@ -204,7 +215,7 @@
     async function startFallback() {
       nextEl.innerHTML = noteText();
       if (!sched) await loadSchedule();
-      if (!sched || !sched.videos || !sched.videos.length) { show('card'); statusEl.textContent = cfg.offlineMessage || 'Back soon'; return; }
+      if (!sched || !sched.videos || !sched.videos.length) { show('card'); statusEl.textContent = (nextShowText() || 'The show is off the air right now') + '. Back soon!'; return; }
       show('youtube');
       if (yt && ytReady) { applyVolume(); syncYouTube(true); return; }
       await loadYouTubeApi();
@@ -254,7 +265,17 @@
       try { cfg = await (await fetch('live.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
       catch (e) { if (!mode) startFallback(); return; }
       if (cfg.title) $('title').textContent = cfg.title;
-      const stream = cfg.stream || '';
+      // The channel always broadcasts on the same stream address ("channelStream"). It answers only while the
+      // channel is on air, so asking it directly catches a show within CHECK_SECONDS, even when the GitHub job
+      // that rewrites live.json runs late. While that stream is playing it isn't re-checked here: the player
+      // notices by itself when the show ends.
+      let stream = cfg.stream || '';
+      if (!stream && cfg.channelStream) {
+        if (mode === 'live' && liveUrl === cfg.channelStream) stream = cfg.channelStream;
+        else if (Date.now() - liveFailedAt > LIVE_RETRY_SECONDS * 1000) {
+          try { if ((await fetch(cfg.channelStream, { cache: 'no-store' })).ok) stream = cfg.channelStream; } catch (e) {}
+        }
+      }
       const mayTryLive = stream && Date.now() - liveFailedAt > LIVE_RETRY_SECONDS * 1000;
       if (mayTryLive && (mode !== 'live' || liveUrl !== stream)) { if (hls) { hls.destroy(); hls = null; } startLive(stream); }
       else if (!stream && mode === 'live') startFallback();

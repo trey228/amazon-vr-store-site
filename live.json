@@ -1,8 +1,10 @@
 {
   "title": "See Travel Deals on Travel Tuesday",
   "stream": "",
-  "offlineMessage": "Next show: Tuesday, Dec 1 at 8 AM Central. Back soon!",
+  "offlineMessage": "The show is off the air right now. Back soon!",
   "source": "https://www.amazon.com/live/channel/958d17b0-5e50-4d81-a444-1d99885e851a",
-  "status": "SETUP, starts 2026-12-01T14:00:00.000Z",
-  "fallbackPlaylist": "PLSYN_eC6VFJUWTijdKO_bJ1eo5OZGaq8Z"
+  "status": "nothing live or scheduled",
+  "fallbackPlaylist": "PLSYN_eC6VFJUWTijdKO_bJ1eo5OZGaq8Z",
+  "channelStream": "https://4b64d6fa612f.us-east-1.playback.live-video.net/api/video/v1/us-east-1.408268288382.channel.IeoYItHgC4B0.m3u8",
+  "nextStart": ""
 }
