@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Share your screen</title>
+  <!-- The short link a sharer opens on their computer or phone (from share.html): s.html?k=<share id>&n=<name>.
+       It hands straight over to VDO.Ninja, which asks which screen or window to share and sends it to the
+       people who were picked in the store (they watch it on view.html). -->
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center;
+           background: #0a1628; color: #f2f6ff; font: 22px/1.4 "Segoe UI", Roboto, Arial, sans-serif; padding: 24px; }
+    a { color: #ff9900; }
+  </style>
+</head>
+<body>
+  <p id="msg">Opening the screen share…</p>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const id = (q.get('k') || '').toLowerCase();
+    const name = (q.get('n') || '').slice(0, 40);
+    if (!/^[a-z0-9]{6,20}$/.test(id)) {
+      document.getElementById('msg').textContent = 'This share link is incomplete. Press Share Screen in the store again to get a new one.';
+    } else {
+      const url = 'https://vdo.ninja/?push=' + id + '&screenshare&autostart&quality=1' + (name ? '&label=' + encodeURIComponent(name) : '');
+      document.getElementById('msg').innerHTML = 'Opening the screen share… <a href="' + url + '">Tap here if nothing happens.</a>';
+      location.replace(url);
+    }
+  </script>
+</body>
+</html>

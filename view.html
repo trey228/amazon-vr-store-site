@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shared screen</title>
+  <!-- Opened in a viewer's Altspace menu browser when someone shares their screen with them in the store
+       (script.js): view.html?k=<share id>&from=<sharer's name>. VDO.Ninja's player sits on top with a see-through
+       background, so the message underneath shows until the shared screen arrives, and again after it ends. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a1628; color: #f2f6ff; font-family: "Segoe UI", Roboto, Arial, sans-serif; overflow: hidden; }
+    #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+           text-align: center; padding: 30px; gap: 10px; }
+    #msg h1 { margin: 0; font-size: 34px; }
+    #msg p { margin: 0; font-size: 20px; color: #9fb3cf; max-width: 640px; }
+    .smile { width: 200px; height: 46px; border-bottom: 10px solid #ff9900; border-radius: 0 0 50% 50%; margin-bottom: 14px; }
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+  </style>
+</head>
+<body>
+  <div id="msg">
+    <div class="smile"></div>
+    <h1 id="title">Shared screen</h1>
+    <p id="text">Waiting for the screen share to start…</p>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const id = (q.get('k') || '').toLowerCase();
+    const from = (q.get('from') || '').slice(0, 40);
+    if (!/^[a-z0-9]{6,20}$/.test(id)) {
+      document.getElementById('text').textContent = 'This link is missing its share code.';
+    } else {
+      if (from) document.getElementById('title').textContent = from + "'s screen";
+      document.getElementById('text').textContent = (from || 'They') +
+        " hasn't started sharing yet, or has stopped. It will appear here as soon as they share.";
+      const f = document.createElement('iframe');
+      f.allow = 'autoplay; fullscreen; picture-in-picture';
+      f.allowTransparency = true;
+      f.src = 'https://vdo.ninja/?view=' + id + '&cleanoutput&transparent&autoplay';
+      document.body.appendChild(f);
+    }
+  </script>
+</body>
+</html>
