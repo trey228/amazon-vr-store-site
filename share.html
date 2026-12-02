@@ -28,6 +28,12 @@
     .note { color: var(--muted); font-size: 17px; margin-top: 18px; }
     button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 12px 18px; background: #111; color: #fff;
              border: 3px solid var(--orange); cursor: pointer; margin-top: 8px; }
+    .now { margin: 18px 26px 0; padding: 18px 22px; border-radius: 14px; background: var(--panel); border: 3px solid var(--orange);
+           display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; }
+    .now button { font-size: 30px; padding: 18px 34px; margin: 0; background: var(--orange); color: #111; border-color: var(--orange); }
+    .now .txt { flex: 1 1 300px; color: var(--muted); font-size: 18px; }
+    .now .txt b { color: var(--text); }
+    h2 { margin: 22px 26px 0; font-size: 22px; color: var(--muted); font-weight: 600; letter-spacing: .5px; }
   </style>
 </head>
 <body>
@@ -35,6 +41,13 @@
     <h1>Share your screen</h1>
     <div class="sub" id="who"></div>
   </header>
+  <!-- Sharing straight from the Altspace menu browser works on a Quest headset (tested Dec 2), so it comes first. -->
+  <div class="now">
+    <button id="here">Share from this headset</button>
+    <div class="txt"><b>Quickest:</b> press the button, then allow screen sharing if asked.
+      People will see <b>everything you see</b> in your headset, so close anything private first.</div>
+  </div>
+  <h2>OR SHARE FROM A COMPUTER OR PHONE</h2>
   <main>
     <div class="steps">
       <ol>
@@ -45,8 +58,6 @@
         <li>That's it: it shows up for the people you picked. Keep that tab open while you share.</li>
       </ol>
       <div class="note">To stop, close that tab, or press <b>SHARE SCREEN</b> in the store again and choose <b>Stop sharing</b>.</div>
-      <div class="note">On a PC with Altspace you can also try sharing straight from here:
-        <br><button id="here">Share from this browser</button></div>
     </div>
     <div class="qr">
       <div id="code"></div>
@@ -61,6 +72,7 @@
     const base = location.href.replace(/share\.html.*$/, '');
     if (!/^[a-z0-9]{6,20}$/.test(id)) {
       document.querySelector('main').innerHTML = '<p>This page is missing its share code. Press SHARE SCREEN in the store again.</p>';
+      document.querySelector('.now').remove(); document.querySelector('h2').remove();
     } else {
       const link = base + 's.html?k=' + id + (name ? '&n=' + encodeURIComponent(name) : '');
       document.getElementById('short').textContent = link.replace(/^https?:\/\//, '');
