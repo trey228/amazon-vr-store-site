@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shared screen</title>
-  <!-- Opened in a viewer's Altspace menu browser when someone shares their screen with them in the store
-       (script.js): view.html?k=<share id>&from=<sharer's name>. VDO.Ninja's player sits on top with a see-through
+  <!-- Shown on a store screen (one of the share browsers, see script.js) while someone shares their screen there:
+       view.html?k=<share id>&from=<sharer's name>. VDO.Ninja's player sits on top with a see-through
        background, so the message underneath shows until the shared screen arrives, and again after it ends. -->
   <style>
     html, body { margin: 0; height: 100%; background: #0a1628; color: #f2f6ff; font-family: "Segoe UI", Roboto, Arial, sans-serif; overflow: hidden; }
     #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
            text-align: center; padding: 30px; gap: 10px; }
-    #msg h1 { margin: 0; font-size: 34px; }
-    #msg p { margin: 0; font-size: 20px; color: #9fb3cf; max-width: 640px; }
-    .smile { width: 200px; height: 46px; border-bottom: 10px solid #ff9900; border-radius: 0 0 50% 50%; margin-bottom: 14px; }
+    #msg h1 { margin: 0; font-size: 64px; }
+    #msg p { margin: 0; font-size: 36px; color: #9fb3cf; max-width: 1000px; }
+    .smile { width: 300px; height: 70px; border-bottom: 14px solid #ff9900; border-radius: 0 0 50% 50%; margin-bottom: 14px; }
     iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
   </style>
 </head>
