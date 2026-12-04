@@ -83,9 +83,12 @@
 
     function applyVolume() {
       const silent = muted || blocked || level === 0;
-      video.volume = level / STEPS;
+      // Each bar is louder than the last on a curve, so the low bars are really quiet:
+      // 1 bar = 1%, 2 = 4%, 3 = 9%, 5 = 25%, 10 = 100%.
+      const loud = (level / STEPS) * (level / STEPS);
+      video.volume = loud;
       video.muted = silent;
-      if (yt && ytReady) { yt.setVolume(level * 10); if (silent) yt.mute(); else yt.unMute(); }
+      if (yt && ytReady) { yt.setVolume(Math.max(level > 0 ? 1 : 0, Math.round(loud * 100))); if (silent) yt.mute(); else yt.unMute(); }
       [...levelEl.children].forEach((b, i) => b.classList.toggle('on', i < level));
       muteBtn.textContent = blocked ? '🔇 Tap for sound' : (silent ? '🔇' : '🔊');
       muteBtn.classList.toggle('attention', blocked);
