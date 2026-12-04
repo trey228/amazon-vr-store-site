@@ -8,7 +8,8 @@
        - Otherwise it plays the YouTube playlist in live.json's "fallbackPlaylist" (looping), with a small
          "Amazon Live: next show ..." note, and switches to the live show as soon as one starts.
        live.json is re-read every 30 seconds (it's kept up to date by .github/workflows/update-live.yml).
-       The volume bar (bottom right) is per viewer: mute, quieter, louder; remembered on that headset. -->
+       The volume bar (bottom right) is per viewer: mute, quieter, louder; remembered on that headset, unless the
+       page is opened as live.html?vol=N, which starts every visit at level N (0..10). -->
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
     video, #yt { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
@@ -73,6 +74,10 @@
     const saved = localStorage.getItem('liveVolume');            // 0..STEPS, remembered per headset
     let level = saved === null ? 6 : Number(saved);
     if (!(level >= 0 && level <= STEPS)) level = 6;
+    // live.html?vol=N (0..10): the level every player starts at when they arrive (the world asks for a quiet start);
+    // they can still turn it up or down with the bar.
+    const startVol = new URLSearchParams(location.search).get('vol');
+    if (startVol !== null && startVol !== '' && Number(startVol) >= 0 && Number(startVol) <= STEPS) level = Math.round(Number(startVol));
     let muted = false, blocked = false;  // blocked: the browser wouldn't start sound by itself
     for (let i = 1; i <= STEPS; i++) { const b = document.createElement('span'); b.style.height = (14 + i * 4) + 'px'; levelEl.appendChild(b); }
 
