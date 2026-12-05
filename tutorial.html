@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280">
+  <title>How to shop</title>
+  <!-- The "How to shop" tutorial on the four screens above the checkout counter (Tutorial_Browser in the world; the
+       other three screens show this browser's picture). Plays videos/how-to-shop.mp4 muted, on a loop: the Amazon Live
+       screen is the only sound in the store. The file has no sound track either (720p copy of
+       amazon_vr_store_explainer_v6.mp4, 2:39). Nothing on the page can be clicked. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+    #shield { position: fixed; inset: 0; }
+  </style>
+</head>
+<body>
+  <video id="v" src="videos/how-to-shop.mp4" autoplay muted loop playsinline preload="auto"></video>
+  <div id="shield"></div>
+  <script>
+    const v = document.getElementById('v');
+    v.muted = true; v.volume = 0;
+    v.addEventListener('volumechange', () => { if (!v.muted) v.muted = true; });   // never any sound
+    const play = () => v.play().catch(() => {});
+    play();
+    // keep it going if the browser pauses it (tab hidden, a stall, a dropped connection)
+    setInterval(() => { if (v.paused || v.ended) play(); }, 3000);
+    v.addEventListener('error', () => setTimeout(() => { v.load(); play(); }, 5000));
+  </script>
+</body>
+</html>
