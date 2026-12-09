@@ -60,6 +60,8 @@
   <script>
     const CHECK_SECONDS = 30;          // how often live.json is re-read
     const LIVE_RETRY_SECONDS = 60;     // after a live stream fails, play the playlist this long before trying again
+    const DRIFT_SECONDS = 45;          // how far a player may drift from the shared clock before it's moved back on it
+    const SETTLE_SECONDS = 60;         // after a jump, leave the player alone this long so it can buffer and play
     const $ = (id) => document.getElementById(id);
     const video = $('video'), ytBox = $('yt'), offline = $('offline'), statusEl = $('status');
     const badge = $('badge'), nextEl = $('next'), muteBtn = $('mute'), levelEl = $('level');
@@ -164,7 +166,8 @@
     // TV channel: anyone who joins drops in at the same video and second, and it keeps going when nobody's there.
     let sched = null;                  // playlist.json
     let clockOffset = 0;               // server time - this headset's time (from the site's Date header)
-    let hold = null;                   // { index, until }: a video that wouldn't play is being skipped
+    let lastJump = 0;                  // when the player was last moved to the shared clock
+    let hold = null;                  // { index, until }: a video that wouldn't play is being skipped
     const now = () => Date.now() + clockOffset;
     function scheduled() {
       if (!sched || !sched.totalSeconds) return null;
@@ -215,9 +218,16 @@
       const s = scheduled();
       if (!s) return;
       const data = yt.getVideoData ? yt.getVideoData() : {};
-      if (force || !data || data.video_id !== s.id) yt.loadVideoById({ videoId: s.id, startSeconds: Math.floor(s.at) });
-      else if (Math.abs(yt.getCurrentTime() - s.at) > 6) yt.seekTo(s.at, true);
-      if (yt.getPlayerState() === YT.PlayerState.PAUSED) yt.playVideo();
+      const state = yt.getPlayerState();
+      if (force || !data || data.video_id !== s.id) { lastJump = Date.now(); yt.loadVideoById({ videoId: s.id, startSeconds: Math.floor(s.at) }); return; }
+      // Only jump to the shared clock when it's way off, never while the video is still buffering and never
+      // within SETTLE_SECONDS of the last jump: in a headset each jump makes YouTube buffer again, and jumping
+      // on every small lag made long videos stop, start, and stop again.
+      const settled = Date.now() - lastJump > SETTLE_SECONDS * 1000;
+      if (settled && state !== YT.PlayerState.BUFFERING && Math.abs(yt.getCurrentTime() - s.at) > DRIFT_SECONDS) {
+        lastJump = Date.now(); yt.seekTo(s.at + 2, true);
+      }
+      if (state === YT.PlayerState.PAUSED || state === YT.PlayerState.CUED) yt.playVideo();
     }
 
     async function startFallback() {
