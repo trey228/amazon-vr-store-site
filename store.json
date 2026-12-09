@@ -1,7 +1,13 @@
 {
-    "version": 3,
+    "version": 4,
     "note": "Every product screen and catalog kiosk shows picture. Tapping one opens its department Amazon page right there, on the player single shared catalog browser (only one open at a time). ADD TO CART under it adds the product open there. Kiosks are the Kiosk_<Dept> entries in screens. The kiosk/button fields under departments are only used by worlds uploaded before 2026-11-29.",
     "picture": "images/click-to-shop.jpg",
+    "christmasNote": "While the world has its Christmas object switched on (in Unity), each department's screens and kiosk show its picture below instead of picture.",
+    "christmasPictures": {
+        "electronics": "images/christmas/electronics.jpg",
+        "apparel": "images/christmas/apparel.jpg",
+        "home": "images/christmas/home.jpg"
+    },
     "departments": {
         "electronics": {
             "name": "Electronics",
