@@ -20,27 +20,11 @@ The site is live at **https://trey228.github.io/amazon-vr-store-site/** and is p
 
 To change a department's starting Amazon page, edit its `url` in `store.json`. To change the screen picture, replace `images/click-to-shop.jpg` (16:9 works best) and bump `version`. Push, and the world picks it up the next time someone joins.
 
-## Amazon Live screen
+## Live screen
 
-`live.html` plays the Amazon Live stream full-screen on the big screen by the entrance (a BS Browser in the world). It reads `live.json`:
+`live.html` plays a YouTube playlist full-screen on the big screen by the entrance (a BS Browser in the world). It no longer checks Amazon Live.
 
-- `stream`: the show's HLS link (`…live-video.net/….m3u8`). To find it, open the broadcast page's source and search for `livePlaybackUrl`.
-- `title` and `offlineMessage`: shown while the stream is loading or off the air. The page retries every 20 seconds.
-- Volume: the bar in the bottom right (mute, −, +) is per viewer and remembered on their headset. If a headset won't start sound on its own, the mute button reads "Tap for sound".
-
-To change the show, edit `stream` and push. The world picks it up the next time someone joins.
-
-### Keeping it on the current show
-
-`.github/workflows/update-live.yml` runs every 10 minutes. It reads the Amazon Live channel in `live.json`'s `source` and updates `live.json` (`.github/scripts/update-live.mjs`):
-
-- When the channel is live, it sets `stream` to that show's link.
-- Otherwise it clears `stream`. The screen then plays the YouTube playlist in `fallbackPlaylist` (looping), with a small "Amazon Live · Next show: <day> at <time> Central" note. It switches to the show as soon as it goes live, and back to the playlist when it ends. The screen re-reads `live.json` every 30 seconds.
-
-It only uses the channel's own shows, never other channels' shows on the same page. When something changes, it commits and redeploys the site. To follow a different channel, change `source` to its `https://www.amazon.com/live/channel/<id>` link. To run it straight away: Actions → Update Amazon Live screen → Run workflow.
-
-### The playlist between shows
-
-Between shows the screen plays the YouTube playlist in `live.json`'s `fallbackPlaylist`, **on one shared clock** like a TV channel. Everyone sees the same video at the same second. Joining doesn't restart it, and it keeps going when nobody is in the world.
-
-`playlist.json` lists the playlist's videos and their lengths. The schedule starts at `epoch`, and the order is the playlist's order. The same workflow re-reads the playlist once an hour (`.github/scripts/update-playlist.mjs`), so adding or removing videos on YouTube is picked up automatically. Videos that are private or unavailable are skipped.
+- **Which playlist:** `live.json`'s `fallbackPlaylist` (a playlist id or link). To change it, edit that and run Actions → Update Live screen playlist → Run workflow (or wait for the next hour).
+- **Shared clock:** it plays like a TV channel. Everyone sees the same video at about the same second, joining doesn't restart it, and it keeps going when nobody is in the world. A headset only jumps to catch up when it is more than 45 seconds off, and then leaves it alone for a minute, so slow headsets don't keep stopping.
+- **playlist.json** lists the videos and their lengths, starting at `epoch` in the playlist's order. `.github/workflows/update-live.yml` rebuilds it once an hour (`.github/scripts/update-playlist.mjs`), so adding or removing videos on YouTube is picked up automatically. Videos that are private or won't play are skipped.
+- **Volume:** the bar in the bottom right (mute, −, +) is per viewer and remembered on their headset. If a headset won't start sound on its own, the mute button reads "Tap for sound".

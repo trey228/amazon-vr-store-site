@@ -1,15 +1,14 @@
-# Keeps the in-world Amazon Live screen on the channel's current show.
-# Every 10 minutes it reads the Amazon Live channel in live.json's "source" (.github/scripts/update-live.mjs).
-# Once an hour (minute 0) it also re-reads the YouTube playlist into playlist.json (.github/scripts/update-playlist.mjs),
-# which the screen plays on a shared clock between shows.
-# When either file changes, it commits it and starts the Pages deploy.
+# Keeps the in-world Live screen's playlist up to date.
+# Once an hour it re-reads the YouTube playlist in live.json's "fallbackPlaylist" into playlist.json
+# (.github/scripts/update-playlist.mjs), which the screen plays on a shared clock. Amazon Live is no longer checked.
+# When playlist.json changes, it commits it and starts the Pages deploy.
 # (A push made with the workflow's own token doesn't trigger other workflows, so it starts the deploy itself.)
 # GitHub may run scheduled jobs a few minutes late, and pauses them after 60 days without repo activity.
-name: Update Amazon Live screen
+name: Update Live screen playlist
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -30,21 +29,15 @@ jobs:
           node-version: 20
       - id: check
         run: |
-          node .github/scripts/update-live.mjs | tee result.txt
-          live=$(tail -n 1 result.txt)
-          pl=unchanged
-          if [ "$(date -u +%M)" -lt 10 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            node .github/scripts/update-playlist.mjs | tee playlist-result.txt
-            pl=$(tail -n 1 playlist-result.txt)
-          fi
-          if [ "$live" = changed ] || [ "$pl" = changed ]; then echo "result=changed" >> "$GITHUB_OUTPUT"; else echo "result=unchanged" >> "$GITHUB_OUTPUT"; fi
+          node .github/scripts/update-playlist.mjs | tee playlist-result.txt
+          echo "result=$(tail -n 1 playlist-result.txt)" >> "$GITHUB_OUTPUT"
       - if: steps.check.outputs.result == 'changed'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live.json playlist.json
-          git commit -m "Live screen: $(node -p 'require("./live.json").status')"
+          git add playlist.json
+          git commit -m "Live screen: playlist updated"
           git push
           gh workflow run pages.yml --ref main

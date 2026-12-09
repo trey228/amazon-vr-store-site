@@ -1,10 +1,3 @@
 {
-  "title": "See Travel Deals on Travel Tuesday",
-  "stream": "",
-  "offlineMessage": "The show is off the air right now. Back soon!",
-  "source": "https://www.amazon.com/live/channel/958d17b0-5e50-4d81-a444-1d99885e851a",
-  "status": "nothing live or scheduled",
-  "fallbackPlaylist": "PLGwfOTBNPEng",
-  "channelStream": "https://4b64d6fa612f.us-east-1.playback.live-video.net/api/video/v1/us-east-1.408268288382.channel.IeoYItHgC4B0.m3u8",
-  "nextStart": ""
+  "fallbackPlaylist": "PLGwfOTBNPEng"
 }

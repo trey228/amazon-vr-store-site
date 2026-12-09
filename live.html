@@ -4,10 +4,8 @@
   <meta charset="utf-8">
   <title>Amazon Live</title>
   <!-- The big screen by the entrance (a BS Browser, 1280 x 720).
-       - When live.json has a stream (the Amazon Live channel is on air), it plays that.
-       - Otherwise it plays the YouTube playlist in live.json's "fallbackPlaylist" (looping), with a small
-         "Amazon Live: next show ..." note, and switches to the live show as soon as one starts.
-       live.json is re-read every 30 seconds (it's kept up to date by .github/workflows/update-live.yml).
+       It plays the YouTube playlist in playlist.json (looping, on one shared clock so everyone sees the same
+       moment). playlist.json is rebuilt hourly from live.json's "fallbackPlaylist" by .github/workflows/update-live.yml.
        The volume bar (bottom right) is per viewer: mute, quieter, louder; remembered on that headset, unless the
        page is opened as live.html?vol=N, which starts every visit at level N (0..10). -->
   <style>
@@ -38,7 +36,6 @@
             background: rgba(10,22,40,.85); color: #f2f6ff; font: 600 22px "Segoe UI", Roboto, Arial, sans-serif; z-index: 10; }
     #next b { color: #ff9900; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 </head>
 <body>
   <video id="video" class="hidden" playsinline></video>
@@ -58,8 +55,6 @@
     <button id="up" title="Louder">+</button>
   </div>
   <script>
-    const CHECK_SECONDS = 30;          // how often live.json is re-read
-    const LIVE_RETRY_SECONDS = 60;     // after a live stream fails, play the playlist this long before trying again
     const DRIFT_SECONDS = 45;          // how far a player may drift from the shared clock before it's moved back on it
     const SETTLE_SECONDS = 60;         // after a jump, leave the player alone this long so it can buffer and play
     const $ = (id) => document.getElementById(id);
@@ -68,8 +63,7 @@
 
     let cfg = {};
     let mode = '';                     // 'live' | 'youtube' | 'card'
-    let liveUrl = '', liveFailedAt = 0;
-    let hls = null, yt = null, ytReady = false;
+    let yt = null, ytReady = false;
 
     // ---- volume (applies to whichever is playing)
     const STEPS = 10;
@@ -127,41 +121,10 @@
       badge.classList.add('hidden');
       offline.classList.toggle('hidden', which !== 'card');
       nextEl.classList.toggle('hidden', which !== 'youtube' || !nextShowText());
-      if (which !== 'live' && hls) { hls.destroy(); hls = null; video.removeAttribute('src'); video.load(); liveUrl = ''; }
       if (which !== 'youtube' && yt && ytReady) yt.pauseVideo();
     }
 
-    // ---- the live show
-    function startLive(url) {
-      show('live');
-      liveUrl = url;
-      statusEl.textContent = 'Loading the show…';
-      const go = async () => {
-        applyVolume();
-        try { await video.play(); }
-        catch (e) { blocked = !muted; applyVolume(); try { await video.play(); } catch (e2) { console.log('[live] play failed', e2); } }
-      };
-      if (window.Hls && Hls.isSupported()) {
-        hls = new Hls({ liveSyncDurationCount: 3 });
-        hls.on(Hls.Events.MANIFEST_PARSED, go);
-        hls.on(Hls.Events.ERROR, (ev, data) => {
-          if (!data.fatal) return;
-          console.log('[live] stream error', data.type, data.details);
-          liveFailedAt = Date.now();
-          startFallback();
-        });
-        hls.loadSource(url);
-        hls.attachMedia(video);
-      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = url; go();
-      } else {
-        liveFailedAt = Date.now(); startFallback();
-      }
-    }
-    video.addEventListener('playing', () => { if (mode === 'live') badge.classList.remove('hidden'); });
-    video.addEventListener('ended', () => { if (mode === 'live') { liveFailedAt = Date.now(); startFallback(); } });
-
-    // ---- the YouTube playlist (between shows), on one shared clock
+    // ---- the YouTube playlist, on one shared clock
     // playlist.json lists the videos and their lengths. The playlist "airs" continuously from its epoch, like a
     // TV channel: anyone who joins drops in at the same video and second, and it keeps going when nobody's there.
     let sched = null;                  // playlist.json
@@ -278,32 +241,9 @@
 
     function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-    // ---- decide what to play, every CHECK_SECONDS
-    async function check() {
-      try { cfg = await (await fetch('live.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
-      catch (e) { if (!mode) startFallback(); return; }
-      if (cfg.title) $('title').textContent = cfg.title;
-      // The channel always broadcasts on the same stream address ("channelStream"). It answers only while the
-      // channel is on air, so asking it directly catches a show within CHECK_SECONDS, even when the GitHub job
-      // that rewrites live.json runs late. While that stream is playing it isn't re-checked here: the player
-      // notices by itself when the show ends.
-      let stream = cfg.stream || '';
-      if (!stream && cfg.channelStream) {
-        if (mode === 'live' && liveUrl === cfg.channelStream) stream = cfg.channelStream;
-        else if (Date.now() - liveFailedAt > LIVE_RETRY_SECONDS * 1000) {
-          try { if ((await fetch(cfg.channelStream, { cache: 'no-store' })).ok) stream = cfg.channelStream; } catch (e) {}
-        }
-      }
-      const mayTryLive = stream && Date.now() - liveFailedAt > LIVE_RETRY_SECONDS * 1000;
-      if (mayTryLive && (mode !== 'live' || liveUrl !== stream)) { if (hls) { hls.destroy(); hls = null; } startLive(stream); }
-      else if (!stream && mode === 'live') startFallback();
-      else if (!mayTryLive && mode !== 'youtube' && mode !== 'card') startFallback();
-      else if (mode === 'youtube') nextEl.innerHTML = noteText();
-    }
-
+    // ---- the screen only plays the playlist (Amazon Live is no longer checked)
     applyVolume();
-    check();
-    setInterval(check, CHECK_SECONDS * 1000);
+    startFallback();
   </script>
 </body>
 </html>
