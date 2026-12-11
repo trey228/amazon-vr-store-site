@@ -2,8 +2,13 @@
   "playlist": "PLGwfOTBNPEng",
   "note": "Written by .github/scripts/update-playlist.mjs. The live screen plays these in order on a shared clock starting at 'epoch'.",
   "epoch": "2026-01-01T00:00:00Z",
-  "totalSeconds": 11453,
+  "totalSeconds": 11933,
   "videos": [
+    {
+      "id": "YGeRPpgq-Jk",
+      "seconds": 160,
+      "title": "amazon vr store explainer v7"
+    },
     {
       "id": "9v-krH95Bsg",
       "seconds": 5729,
@@ -15,6 +20,11 @@
       "title": "Chris Brown - This Christmas (Official HD Video)"
     },
     {
+      "id": "YGeRPpgq-Jk",
+      "seconds": 160,
+      "title": "amazon vr store explainer v7"
+    },
+    {
       "id": "yXQViqx6GMY",
       "seconds": 235,
       "title": "Mariah Carey - All I Want For Christmas Is You (Official Video)"
@@ -23,6 +33,11 @@
       "id": "MKdndMXIVXw",
       "seconds": 211,
       "title": "Destiny's Child - 8 Days of Christmas (Official HD Video)"
+    },
+    {
+      "id": "YGeRPpgq-Jk",
+      "seconds": 160,
+      "title": "amazon vr store explainer v7"
     },
     {
       "id": "GPNu0H6jNJc",
