@@ -2,17 +2,12 @@
   "playlist": "PLGwfOTBNPEng",
   "note": "Written by .github/scripts/update-playlist.mjs. The live screen plays these in order on a shared clock starting at 'epoch'.",
   "epoch": "2026-01-01T00:00:00Z",
-  "totalSeconds": 11718,
+  "totalSeconds": 1338,
   "videos": [
     {
       "id": "YGeRPpgq-Jk",
       "seconds": 160,
       "title": "amazon vr store explainer v7"
-    },
-    {
-      "id": "9v-krH95Bsg",
-      "seconds": 5514,
-      "title": "Boyz II Men Christmas🎅🏾 Soulful Christmas: Best R&B Holiday Songs of All Time🎄Luther Vandross & more"
     },
     {
       "id": "b9XNyeeJZ2k",
@@ -43,11 +38,6 @@
       "id": "GPNu0H6jNJc",
       "seconds": 195,
       "title": "I Saw Mommy Kissing Santa Claus - Jackson 5"
-    },
-    {
-      "id": "eddMPoFpMrY",
-      "seconds": 4866,
-      "title": "Luther Vandross, The Temptations, Marvin Gaye, The Supremes & Jackson 5🎁Best Motown Christmas Songs"
     }
   ]
 }
