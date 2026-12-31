@@ -9,14 +9,14 @@ The site is live at **https://trey228.github.io/amazon-vr-store-site/** and is p
 1. Every product screen shows `images/click-to-shop.jpg`.
 2. **Tapping a screen or a catalog kiosk** opens that department’s Amazon page right there. Each player has one catalog browser that moves to whatever they tap, so only one catalog is open at a time. The place it left shows the picture again.
 3. **ADD TO CART**, under a screen or on a kiosk, reads the product open there: its ASIN, title, price and picture. It adds it to that player's own cart. If no product is open, the page shows "Open a product first".
-4. At a checkout station, `cart.html` lists the cart. NAME + EMAIL + consent + **SEND MY LINKS** posts the order to the GoHighLevel webhook in `config.js`, which emails the Amazon links (`https://www.amazon.com/dp/<ASIN>`).
+4. At a checkout station, `cart.html` lists the cart. NAME + EMAIL + consent + **SEND MY LINKS** posts the cart's links to the email service in `config.js`, which emails the Amazon links (`https://www.amazon.com/dp/<ASIN>`).
 
 | File | What it is |
 | --- | --- |
 | `store.json` | The screen picture; each department's Amazon link; and which department each screen and kiosk (`Kiosk_<Dept>`, by Unity name) belongs to. |
 | `catalog.html?dept=…` | The old kiosk start page (no longer used in-world). |
 | `cart.html?station=1…5` | The cart and checkout form on each checkout station. |
-| `config.js` | `WEBHOOK_URL`, the GoHighLevel Inbound Webhook. |
+| `config.js` | `WEBHOOK_URL`, the email service (Cloudflare Worker `ittrey-email`). |
 
 To change a department's starting Amazon page, edit its `url` in `store.json`. To change the screen picture, replace `images/click-to-shop.jpg` (16:9 works best) and bump `version`. Push, and the world picks it up the next time someone joins.
 
